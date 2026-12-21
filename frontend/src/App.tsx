@@ -37,13 +37,24 @@ function formatLocalRange(startIso: string, endIso: string): string {
   return `${datePart} · ${startTime} – ${endTime}`;
 }
 
+const THEME_STORAGE_KEY = 'labslot.theme';
+
+function loadInitialDark(): boolean {
+  try {
+    return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
+  } catch {
+    return false;
+  }
+}
+
 const FACILITY_BADGE_STYLES: Record<Facility['type'], string> = {
-  LAB: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
-  ROOM: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  SEAT: 'bg-amber-50 text-amber-700 ring-amber-200',
+  LAB: 'bg-teal-50 text-teal-800 ring-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:ring-teal-800',
+  ROOM: 'bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800',
+  SEAT: 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800',
 };
 
 export default function App() {
+  const [darkMode, setDarkMode] = useState<boolean>(loadInitialDark);
   const [facilities, setFacilities] = useState<Facility[]>([]);
   const [facilitiesLoading, setFacilitiesLoading] = useState(true);
   const [facilitiesSlowLoad, setFacilitiesSlowLoad] = useState(false);
@@ -102,6 +113,15 @@ export default function App() {
   useEffect(() => {
     saveSessionBookings(bookings);
   }, [bookings]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, darkMode ? 'dark' : 'light');
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [darkMode]);
 
   const facilityMap = useMemo(() => {
     const map = new Map<number, Facility>();
@@ -173,20 +193,40 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-6 py-4">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-slate-900">LabSlot</h1>
-            <p className="text-sm text-slate-500">College lab, room &amp; seat reservations</p>
+    <div className="min-h-screen border-t-2 border-teal-600 bg-stone-50 transition-colors dark:border-teal-500 dark:bg-zinc-950">
+      <header className="border-b border-stone-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-6 py-4">
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-600 text-sm font-bold text-white dark:bg-teal-500 dark:text-zinc-950"
+            >
+              LS
+            </span>
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight text-stone-900 dark:text-zinc-100">
+                LabSlot
+              </h1>
+              <p className="text-sm text-stone-500 dark:text-zinc-400">
+                College lab, room &amp; seat reservations
+              </p>
+            </div>
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">
+          <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-zinc-400">
+            <span className="rounded-full bg-stone-100 px-2.5 py-1 font-medium text-stone-600 dark:bg-zinc-800 dark:text-zinc-300">
               {browserTimeZone}
             </span>
-            <span className="hidden rounded-full bg-slate-100 px-2.5 py-1 font-mono text-slate-600 sm:inline">
+            <span className="hidden rounded-full bg-stone-100 px-2.5 py-1 font-mono text-stone-600 sm:inline dark:bg-zinc-800 dark:text-zinc-300">
               {API_BASE_URL}
             </span>
+            <button
+              type="button"
+              onClick={() => setDarkMode((d) => !d)}
+              aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="rounded-full border border-stone-200 bg-stone-50 px-3 py-1 font-medium text-stone-700 transition hover:bg-stone-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+            >
+              {darkMode ? '☀ Light' : '☾ Dark'}
+            </button>
           </div>
         </div>
       </header>
@@ -195,25 +235,27 @@ export default function App() {
         {/* Facility selection */}
         <section>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-slate-900">1. Choose a facility</h2>
+            <h2 className="text-base font-semibold text-stone-900 dark:text-zinc-100">
+              1. Choose a facility
+            </h2>
             <button
               type="button"
               onClick={() => void loadFacilities()}
               disabled={facilitiesLoading}
-              className="text-sm font-medium text-slate-600 hover:text-slate-900 disabled:opacity-50"
+              className="text-sm font-medium text-teal-700 hover:text-teal-900 disabled:opacity-50 dark:text-teal-400 dark:hover:text-teal-300"
             >
               {facilitiesLoading ? 'Loading…' : 'Refresh'}
             </button>
           </div>
 
           {facilitiesError && (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+            <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/70 dark:bg-red-950/50 dark:text-red-200">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p>{facilitiesError}</p>
                 <button
                   type="button"
                   onClick={() => void loadFacilities()}
-                  className="rounded-md bg-red-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-800"
+                  className="rounded-md bg-red-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-800 dark:bg-red-600 dark:hover:bg-red-500"
                 >
                   Retry
                 </button>
@@ -223,10 +265,10 @@ export default function App() {
 
           {facilitiesLoading && facilities.length === 0 ? (
             <div className="space-y-3">
-              <div className="flex items-center gap-2.5 text-sm text-slate-600">
+              <div className="flex items-center gap-2.5 text-sm text-stone-600 dark:text-zinc-400">
                 <span
                   aria-hidden="true"
-                  className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-indigo-600"
+                  className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-stone-300 border-t-teal-600 dark:border-zinc-700 dark:border-t-teal-400"
                 />
                 <span>
                   {facilitiesSlowLoad
@@ -238,10 +280,10 @@ export default function App() {
                 {[0, 1].map((i) => (
                   <div
                     key={i}
-                    className="h-24 animate-pulse rounded-xl border border-slate-200 bg-white p-4"
+                    className="h-24 animate-pulse rounded-xl border border-stone-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
                   >
-                    <div className="h-4 w-40 rounded bg-slate-200" />
-                    <div className="mt-3 h-3 w-24 rounded bg-slate-100" />
+                    <div className="h-4 w-40 rounded bg-stone-200 dark:bg-zinc-800" />
+                    <div className="mt-3 h-3 w-24 rounded bg-stone-100 dark:bg-zinc-800/60" />
                   </div>
                 ))}
               </div>
@@ -249,7 +291,7 @@ export default function App() {
           ) : (
             !facilitiesError &&
             facilities.length === 0 && (
-              <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+              <p className="rounded-lg border border-stone-200 bg-white p-4 text-sm text-stone-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
                 No facilities available.
               </p>
             )
@@ -270,20 +312,25 @@ export default function App() {
                     }}
                     className={`rounded-xl border p-4 text-left transition ${
                       isSelected
-                        ? 'border-indigo-600 bg-indigo-50/40 ring-2 ring-indigo-600/20'
-                        : 'border-slate-200 bg-white hover:border-slate-300'
+                        ? 'border-teal-600 bg-teal-50/50 ring-2 ring-teal-600/20 dark:border-teal-500 dark:bg-teal-950/30 dark:ring-teal-500/25'
+                        : 'border-stone-200 bg-white hover:border-stone-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="font-semibold text-slate-900">{facility.name}</span>
+                      <span className="font-semibold text-stone-900 dark:text-zinc-100">
+                        {facility.name}
+                      </span>
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${FACILITY_BADGE_STYLES[facility.type]}`}
                       >
                         {facility.type}
                       </span>
                     </div>
-                    <p className="mt-2 text-sm text-slate-600">
-                      Capacity: <span className="font-medium text-slate-800">{facility.capacity}</span>{' '}
+                    <p className="mt-2 text-sm text-stone-600 dark:text-zinc-400">
+                      Capacity:{' '}
+                      <span className="font-medium text-stone-800 dark:text-zinc-200">
+                        {facility.capacity}
+                      </span>{' '}
                       {facility.capacity === 1 ? 'seat' : 'seats'}
                     </p>
                   </button>
@@ -294,11 +341,13 @@ export default function App() {
         </section>
 
         {/* Booking form */}
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-          <h2 className="text-base font-semibold text-slate-900">2. Book a time slot</h2>
-          <p className="mt-1 text-sm text-slate-500">
+        <section className="rounded-xl border border-stone-200 bg-white p-6 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
+          <h2 className="text-base font-semibold text-stone-900 dark:text-zinc-100">
+            2. Book a time slot
+          </h2>
+          <p className="mt-1 text-sm text-stone-500 dark:text-zinc-400">
             Selected:{' '}
-            <span className="font-medium text-slate-800">
+            <span className="font-medium text-stone-800 dark:text-zinc-200">
               {selectedFacility ? selectedFacility.name : 'None'}
             </span>
           </p>
@@ -306,7 +355,10 @@ export default function App() {
           <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label htmlFor="email" className="block text-sm font-medium text-slate-700">
+                <label
+                  htmlFor="email"
+                  className="block text-sm font-medium text-stone-700 dark:text-zinc-300"
+                >
                   College email
                 </label>
                 <input
@@ -316,12 +368,15 @@ export default function App() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="alice@college.edu"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-2xs focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-2xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-teal-500 dark:focus:ring-teal-500/25"
                 />
               </div>
 
               <div>
-                <label htmlFor="date" className="block text-sm font-medium text-slate-700">
+                <label
+                  htmlFor="date"
+                  className="block text-sm font-medium text-stone-700 dark:text-zinc-300"
+                >
                   Date ({browserTimeZone})
                 </label>
                 <input
@@ -330,13 +385,16 @@ export default function App() {
                   required
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-2xs focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-2xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:[color-scheme:dark] dark:focus:border-teal-500 dark:focus:ring-teal-500/25"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="startTime" className="block text-sm font-medium text-slate-700">
+                  <label
+                    htmlFor="startTime"
+                    className="block text-sm font-medium text-stone-700 dark:text-zinc-300"
+                  >
                     Start
                   </label>
                   <input
@@ -345,11 +403,14 @@ export default function App() {
                     required
                     value={startTime}
                     onChange={(e) => setStartTime(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-2xs focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-2xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:[color-scheme:dark] dark:focus:border-teal-500 dark:focus:ring-teal-500/25"
                   />
                 </div>
                 <div>
-                  <label htmlFor="endTime" className="block text-sm font-medium text-slate-700">
+                  <label
+                    htmlFor="endTime"
+                    className="block text-sm font-medium text-stone-700 dark:text-zinc-300"
+                  >
                     End
                   </label>
                   <input
@@ -358,14 +419,14 @@ export default function App() {
                     required
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-2xs focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-2xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:[color-scheme:dark] dark:focus:border-teal-500 dark:focus:ring-teal-500/25"
                   />
                 </div>
               </div>
             </div>
 
             {startIsoPreview && endIsoPreview && (
-              <p className="font-mono text-xs text-slate-500">
+              <p className="font-mono text-xs text-stone-500 dark:text-zinc-400">
                 Sent as UTC: {startIsoPreview} → {endIsoPreview}
               </p>
             )}
@@ -373,7 +434,7 @@ export default function App() {
             {formError && (
               <div
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/70 dark:bg-red-950/50 dark:text-red-200"
               >
                 {formError}
               </div>
@@ -382,7 +443,7 @@ export default function App() {
             {formSuccess && (
               <div
                 role="status"
-                className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+                className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900/70 dark:bg-emerald-950/50 dark:text-emerald-200"
               >
                 {formSuccess}
               </div>
@@ -391,7 +452,7 @@ export default function App() {
             <button
               type="submit"
               disabled={submitting || selectedFacilityId === null}
-              className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-2xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center justify-center rounded-lg bg-teal-600 px-4 py-2 text-sm font-medium text-white shadow-2xs transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-teal-500 dark:text-zinc-950 dark:hover:bg-teal-400"
             >
               {submitting ? 'Booking…' : 'Create Booking'}
             </button>
@@ -401,7 +462,9 @@ export default function App() {
         {/* Session bookings */}
         <section>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-slate-900">Your session bookings</h2>
+            <h2 className="text-base font-semibold text-stone-900 dark:text-zinc-100">
+              Your session bookings
+            </h2>
             {bookings.length > 0 && (
               <button
                 type="button"
@@ -409,7 +472,7 @@ export default function App() {
                   setBookings([]);
                   setCancelError(null);
                 }}
-                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+                className="text-xs font-medium text-stone-500 hover:text-stone-800 dark:text-zinc-400 dark:hover:text-zinc-200"
               >
                 Clear list
               </button>
@@ -419,14 +482,14 @@ export default function App() {
           {cancelError && (
             <div
               role="alert"
-              className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+              className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/70 dark:bg-red-950/50 dark:text-red-200"
             >
               {cancelError}
             </div>
           )}
 
           {bookings.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+            <p className="rounded-xl border border-dashed border-stone-300 bg-white p-6 text-center text-sm text-stone-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
               No bookings created in this browser session yet.
             </p>
           ) : (
@@ -438,26 +501,32 @@ export default function App() {
                 return (
                   <li
                     key={booking.id}
-                    className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4"
+                    className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-stone-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-slate-900">{facilityName}</span>
-                        <span className="text-xs text-slate-400">#{booking.id}</span>
+                        <span className="font-medium text-stone-900 dark:text-zinc-100">
+                          {facilityName}
+                        </span>
+                        <span className="text-xs text-stone-400 dark:text-zinc-500">
+                          #{booking.id}
+                        </span>
                         <span
                           className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                             isCancelled
-                              ? 'bg-slate-100 text-slate-600'
-                              : 'bg-emerald-50 text-emerald-700'
+                              ? 'bg-stone-100 text-stone-600 dark:bg-zinc-800 dark:text-zinc-400'
+                              : 'bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300'
                           }`}
                         >
                           {booking.status}
                         </span>
                       </div>
-                      <p className="text-sm text-slate-600">
+                      <p className="text-sm text-stone-600 dark:text-zinc-400">
                         {formatLocalRange(booking.startTime, booking.endTime)}
                       </p>
-                      <p className="text-xs text-slate-500">{booking.userEmail}</p>
+                      <p className="text-xs text-stone-500 dark:text-zinc-500">
+                        {booking.userEmail}
+                      </p>
                     </div>
 
                     {!isCancelled && (
@@ -465,7 +534,7 @@ export default function App() {
                         type="button"
                         disabled={cancellingId === booking.id}
                         onClick={() => void handleCancel(booking.id)}
-                        className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-50"
+                        className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-50 dark:border-red-900/70 dark:bg-zinc-950 dark:text-red-400 dark:hover:bg-red-950/40"
                       >
                         {cancellingId === booking.id ? 'Cancelling…' : 'Cancel'}
                       </button>
