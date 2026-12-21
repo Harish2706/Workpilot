@@ -1,0 +1,8 @@
+.env
+.env.local
+.neon
+target/
+.idea/
+*.iml
+.vscode/
+*.log

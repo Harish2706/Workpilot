@@ -1,0 +1,9 @@
+.env
+.env.local
+.neon
+.git
+target
+*.log
+README.md
+docker-compose.yml
+.env.example
