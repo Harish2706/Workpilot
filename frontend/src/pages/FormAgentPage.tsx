@@ -99,7 +99,26 @@ function triggerTextDownload(content: string, filename: string, mimeType: string
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function FormAgentPage() {
+const DRAFT_STORAGE_KEY = 'workpilot.formAgentDraft';
+
+const SAMPLE_RESUME = `Harish Kumar
+Email: harish.kumar@college.edu
+Phone: +91 98765 43210
+Roll No: 22CS1045
+GitHub: https://github.com/harish2706
+LinkedIn: https://linkedin.com/in/harish-kumar
+Degree: B.Tech Computer Science and Engineering
+Anna University College of Engineering
+Graduation Year: 2026
+CGPA: 8.92 / 10
+Address: 14 Gandhi Nagar, Chennai, Tamil Nadu
+Technical Skills: Java, Spring Boot, React, TypeScript, PostgreSQL`;
+
+interface FormAgentPageProps {
+  initialPreset?: string;
+}
+
+export function FormAgentPage({ initialPreset }: FormAgentPageProps) {
   const [sourceMode, setSourceMode] = useState<SourceMode>('upload');
   const [sourceText, setSourceText] = useState('');
   const [files, setFiles] = useState<UploadedFileDto[]>([]);
@@ -108,11 +127,16 @@ export function FormAgentPage() {
   const [fileError, setFileError] = useState<string | null>(null);
 
   const [inputMode, setInputMode] = useState<InputMode>('questions');
-  const [questionsText, setQuestionsText] = useState(PRESETS[0].questions.join('\n'));
+  const [questionsText, setQuestionsText] = useState(() => {
+    const preset = PRESETS.find((p) => p.id === initialPreset);
+    return (preset ?? PRESETS[0]).questions.join('\n');
+  });
   const [prefillTemplateUrl, setPrefillTemplateUrl] = useState('');
   const [useAiHook, setUseAiHook] = useState(false);
+  const [draftLoaded, setDraftLoaded] = useState(false);
 
   const [matching, setMatching] = useState(false);
+  const [matchStage, setMatchStage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<FormSuggestionItem[]>([]);
   const [providerNote, setProviderNote] = useState<string | null>(null);
@@ -122,6 +146,67 @@ export function FormAgentPage() {
   const [sendingDrop, setSendingDrop] = useState(false);
   const [dropResult, setDropResult] = useState<CreateDropResponse | null>(null);
   const [dropError, setDropError] = useState<string | null>(null);
+
+  // Restore saved local draft (unless deep-linked with a specific preset)
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+      if (raw) {
+        const draft = JSON.parse(raw) as {
+          sourceText?: string;
+          questionsText?: string;
+          prefillTemplateUrl?: string;
+          sourceMode?: SourceMode;
+        };
+        if (draft.sourceText) setSourceText(draft.sourceText);
+        if (!initialPreset && draft.questionsText) setQuestionsText(draft.questionsText);
+        if (draft.prefillTemplateUrl) setPrefillTemplateUrl(draft.prefillTemplateUrl);
+        if (draft.sourceMode === 'text' && draft.sourceText) setSourceMode('text');
+      }
+    } catch {
+      // ignore corrupted draft
+    } finally {
+      setDraftLoaded(true);
+    }
+  }, [initialPreset]);
+
+  // Autosave draft locally so accidental refreshes never lose work
+  useEffect(() => {
+    if (!draftLoaded) return;
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem(
+          DRAFT_STORAGE_KEY,
+          JSON.stringify({ sourceText, questionsText, prefillTemplateUrl, sourceMode }),
+        );
+      } catch {
+        // ignore quota errors
+      }
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [draftLoaded, sourceText, questionsText, prefillTemplateUrl, sourceMode]);
+
+  function clearSavedDraft() {
+    setSourceText('');
+    setPrefillTemplateUrl('');
+    setQuestionsText(PRESETS[0].questions.join('\n'));
+    setSuggestions([]);
+    setProviderNote(null);
+    setError(null);
+    try {
+      window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function loadSampleResume() {
+    setSourceMode('text');
+    setSourceText(SAMPLE_RESUME);
+    setInputMode('questions');
+    setQuestionsText(PRESETS[0].questions.join('\n'));
+    setError(null);
+  }
 
   useEffect(() => {
     void listFiles()
@@ -259,6 +344,8 @@ export function FormAgentPage() {
     }
 
     setMatching(true);
+    setMatchStage('Reading source…');
+    const stageTimer = window.setTimeout(() => setMatchStage('Matching fields…'), 600);
     try {
       const response = await matchFormQuestions(
         effectiveFileIds,
@@ -272,6 +359,8 @@ export function FormAgentPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not extract answers from the document.');
     } finally {
+      window.clearTimeout(stageTimer);
+      setMatchStage(null);
       setMatching(false);
     }
   }
@@ -352,9 +441,22 @@ export function FormAgentPage() {
             Extract facts from your resume or document, review answers, copy in one click, or build a prefilled Google Form link.
           </p>
         </div>
-        <span className="font-mono-wp border-2 border-[#171717] bg-[#c4adff] px-2.5 py-1 text-[11px] font-bold uppercase">
-          Review Workbench
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={loadSampleResume}
+            className="font-mono-wp border-2 border-[#171717] bg-[#ceff75] px-2.5 py-1 text-[11px] font-bold hover:bg-[#ffdf38]"
+          >
+            Try Sample Resume
+          </button>
+          <button
+            type="button"
+            onClick={clearSavedDraft}
+            className="font-mono-wp border-2 border-[#171717] bg-white px-2.5 py-1 text-[11px] font-bold hover:bg-neutral-100"
+          >
+            Clear Draft
+          </button>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -537,16 +639,23 @@ export function FormAgentPage() {
               onClick={() => void handleExtractAndMatch()}
               className="wp-btn wp-btn-primary disabled:opacity-60"
             >
-              {matching ? 'Extracting…' : 'Extract & Match'}
+              {matching ? (matchStage ?? 'Extracting…') : 'Extract & Match'}
             </button>
           </div>
 
           {error && (
             <div
               role="alert"
-              className="border-2 border-[#171717] bg-[#ff8d63] px-3 py-2 text-xs font-bold"
+              className="flex flex-wrap items-center justify-between gap-2 border-2 border-[#171717] bg-[#ff8d63] px-3 py-2 text-xs font-bold"
             >
-              {error}
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={() => void handleExtractAndMatch()}
+                className="font-mono-wp border border-[#171717] bg-white px-2 py-0.5 text-[10px] font-bold uppercase"
+              >
+                Retry
+              </button>
             </div>
           )}
         </section>

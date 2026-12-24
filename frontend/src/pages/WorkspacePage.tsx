@@ -94,6 +94,30 @@ export function WorkspacePage({ initialPrompt, onOpenToolkit }: WorkspacePagePro
     return () => window.clearTimeout(timer);
   }, [loadingFiles]);
 
+  // Ctrl+V / Cmd+V paste-to-upload for screenshots or copied files
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+        return;
+      }
+      const items = event.clipboardData?.files;
+      if (items && items.length > 0 && !uploading) {
+        event.preventDefault();
+        void handleUpload(Array.from(items));
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  });
+
+  function loadSampleCsv() {
+    const csv = 'id,student_name,department,cgpa\n1,Harish Kumar,CSE,8.92\n2,Priya Nair,ECE,9.10\n3,Arjun Rao,CSE,8.45\n1,Harish Kumar,CSE,8.92\n';
+    const sample = new File([csv], 'sample-students.csv', { type: 'text/csv' });
+    setPrompt('Convert this CSV to Excel and remove duplicates');
+    void handleUpload([sample]);
+  }
+
   useEffect(() => {
     if (!execution || (execution.status !== 'QUEUED' && execution.status !== 'RUNNING')) {
       return;
@@ -389,6 +413,16 @@ export function WorkspacePage({ initialPrompt, onOpenToolkit }: WorkspacePagePro
                 >
                   {planning ? 'Planning DAG…' : 'Plan Workflow'}
                 </button>
+                {files.length === 0 && (
+                  <button
+                    type="button"
+                    disabled={uploading}
+                    onClick={loadSampleCsv}
+                    className="wp-btn wp-btn-lime"
+                  >
+                    Try Sample File
+                  </button>
+                )}
                 <span className="font-mono-wp self-center text-xs font-bold">
                   {orderedSelectedIds.length} file(s) selected
                 </span>

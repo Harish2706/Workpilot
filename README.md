@@ -66,3 +66,19 @@ curl.exe -i -H "X-Workspace-Id: $ws" http://localhost:8080/api/workflows/1/statu
 - **Render (Docker Web Service, Free)**: Uses root `Dockerfile`. Auto-Deploy is **OFF**; GitHub Actions (`.github/workflows/ci-cd.yml`) runs `backend-ci` + `frontend-ci` and triggers `RENDER_DEPLOY_HOOK_URL` on push to `main`. Required env vars: `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `APP_CORS_ALLOWED_ORIGINS=https://labslot-nine.vercel.app`.
 - **Vercel**: Root directory `frontend`, output `dist`, env var `VITE_API_BASE_URL=https://labslot-h9x1.onrender.com`.
 - Note: On Render's free tier, local disk (`/tmp/workpilot`) is ephemeral and sleeps after inactivity. The frontend uses a 75s timeout and wake-up banner, and `StorageService` is ready to swap to Cloudflare R2 / S3 when persistent storage is needed.
+
+### Keep-Alive (No Neon Compute Burn)
+
+Configure UptimeRobot or cron-job.org to send `GET` or `HEAD` every 10–14 minutes to:
+
+```text
+https://labslot-h9x1.onrender.com/api/ping
+```
+
+`/api/ping` returns `200 OK` with `{"status":"ok"}` (`Cache-Control: no-store`) and **never** touches PostgreSQL, Hibernate, Flyway, or disk — keeping Render awake without waking or burning compute on Neon. Keep `/actuator/health` for Render's internal health checks.
+
+### Production Notes
+- **PWA, SEO & Headers:** Includes `frontend/public/manifest.json`, `robots.txt`, `og-image.png` (1200×630), global `ErrorBoundary` for stale chunk recovery after deploys, and security/cache headers in `frontend/vercel.json`.
+- **Rate Limits:** Per-IP sliding windows guard `/api/files/upload` (`20/min`), `/api/workflows/*` runs (`30/min`), `/api/drops` (`20/min`), and `/api/feedback` (`5/10min`).
+- **Shareable Links:** `/?tool=form-agent&preset=internship`, `/?preset=lab`, `/?preset=scholarship`, `/?tab=drop&code=WP-XXXX-XX`.
+- **Dependency Maintenance:** Spring Boot `3.4.x` approaches end-of-support at the end of December 2026 — schedule an upgrade to `3.5.x` (or current supported line) after launch stabilizes.

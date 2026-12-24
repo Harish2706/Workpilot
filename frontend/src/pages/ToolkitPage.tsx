@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { promoteArtifact } from '../api/artifacts';
 import { ApiError } from '../api/client';
 import { deleteFile, listFiles, uploadFiles } from '../api/files';
@@ -176,7 +176,8 @@ export function ToolkitPage({ initialToolName }: ToolkitPageProps) {
     return [...backend, ...browser].sort((a, b) => a.rank - b.rank);
   }, [tools]);
 
-  const query = search.trim().toLowerCase();
+  const deferredSearch = useDeferredValue(search);
+  const query = deferredSearch.trim().toLowerCase();
 
   const filteredItems = useMemo(() => {
     const byCategory = allItems.filter((item) => matchesFilter(item, activeFilter));
@@ -187,10 +188,10 @@ export function ToolkitPage({ initialToolName }: ToolkitPageProps) {
         ...item,
         extensions: item.kind === 'backend' ? item.data.acceptedExtensions : undefined,
       })),
-      search,
+      deferredSearch,
     );
     return ranked;
-  }, [allItems, activeFilter, query, search]);
+  }, [allItems, activeFilter, query, deferredSearch]);
 
   const visibleItems =
     activeFilter === 'popular' && !query && !showAll

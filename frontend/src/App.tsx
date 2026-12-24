@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { API_BASE_URL } from './api/client';
+import { warmUpApi, type ApiHealthState } from './api/client';
 import { CommandPalette, type PaletteTab } from './components/CommandPalette';
 import { FeedbackModal } from './components/FeedbackModal';
 
@@ -33,15 +33,19 @@ function readInitialTheme(): ThemeMode {
   return 'light';
 }
 
-function readInitialRoute(): { tab: PaletteTab; dropCode: string } {
+function readInitialRoute(): { tab: PaletteTab; dropCode: string; formPreset?: string } {
   const params = new URLSearchParams(window.location.search);
-  const rawTab = params.get('tab');
+  const rawTab = params.get('tab')?.toLowerCase();
+  const rawTool = params.get('tool')?.toLowerCase();
+  const preset = params.get('preset')?.toLowerCase() ?? undefined;
   const code = params.get('code')?.trim().toUpperCase() ?? '';
-  if (rawTab === 'drop' || code) return { tab: 'drop', dropCode: code };
-  if (rawTab === 'studio') return { tab: 'studio', dropCode: '' };
-  if (rawTab === 'toolkit') return { tab: 'toolkit', dropCode: '' };
-  if (rawTab === 'forms') return { tab: 'forms', dropCode: '' };
-  if (rawTab === 'history') return { tab: 'history', dropCode: '' };
+  if (rawTab === 'drop' || rawTool === 'drop' || code) return { tab: 'drop', dropCode: code };
+  if (rawTab === 'studio' || rawTool === 'studio') return { tab: 'studio', dropCode: '' };
+  if (rawTab === 'toolkit' || rawTool === 'toolkit' || rawTool === 'tools') return { tab: 'toolkit', dropCode: '' };
+  if (rawTab === 'forms' || rawTool === 'form-agent' || rawTool === 'forms' || preset) {
+    return { tab: 'forms', dropCode: '', formPreset: preset };
+  }
+  if (rawTab === 'history' || rawTool === 'history') return { tab: 'history', dropCode: '' };
   return { tab: 'workspace', dropCode: '' };
 }
 
@@ -54,6 +58,7 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [workspaceRefreshKey, setWorkspaceRefreshKey] = useState(0);
+  const [apiState, setApiState] = useState<ApiHealthState>('warming');
   const [theme, setTheme] = useState<ThemeMode>(readInitialTheme);
 
   useEffect(() => {
@@ -66,6 +71,16 @@ export default function App() {
   }, [theme]);
 
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+
+  useEffect(() => {
+    let active = true;
+    void warmUpApi().then((state) => {
+      if (active) setApiState(state);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -174,7 +189,7 @@ export default function App() {
             />
           )}
           {tab === 'toolkit' && <ToolkitPage initialToolName={initialTool} />}
-          {tab === 'forms' && <FormAgentPage />}
+          {tab === 'forms' && <FormAgentPage initialPreset={initial.formPreset} />}
           {tab === 'drop' && (
             <ProtectedTextPage
               initialCode={dropCode || undefined}
@@ -200,7 +215,25 @@ export default function App() {
               Suggestions / Comment
             </button>
           </div>
-          <span className="truncate max-w-full">{API_BASE_URL}</span>
+          <span className="inline-flex items-center gap-1.5 text-[11px] text-neutral-500">
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 rounded-full ${
+                apiState === 'ready'
+                  ? 'bg-emerald-500'
+                  : apiState === 'warming'
+                    ? 'animate-pulse bg-amber-400'
+                    : 'bg-neutral-400'
+              }`}
+            />
+            <span>
+              {apiState === 'ready'
+                ? 'Ready'
+                : apiState === 'warming'
+                  ? 'Waking up…'
+                  : 'Offline'}
+            </span>
+          </span>
         </div>
       </footer>
 

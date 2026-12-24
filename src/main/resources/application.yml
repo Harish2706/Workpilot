@@ -6,7 +6,9 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME}
     password: ${SPRING_DATASOURCE_PASSWORD}
     hikari:
-      maximum-pool-size: 10
+      maximum-pool-size: 5
+      minimum-idle: 1
+      idle-timeout: 300000
       connection-timeout: 5000
   jpa:
     open-in-view: false
@@ -29,6 +31,10 @@ spring:
 server:
   port: ${PORT:8080}
   shutdown: graceful
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types: application/json,text/plain,text/html,text/css,application/javascript
   error:
     include-stacktrace: never
     include-message: never

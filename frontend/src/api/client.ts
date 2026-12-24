@@ -7,6 +7,22 @@ export const API_BASE_URL = (
 const REQUEST_TIMEOUT_MS = 75_000;
 const WORKSPACE_STORAGE_KEY = 'workpilot.workspaceId';
 
+export type ApiHealthState = 'warming' | 'ready' | 'offline';
+
+let warmedUpPromise: Promise<ApiHealthState> | null = null;
+
+/** Fires a single silent, non-blocking GET /api/ping on load so Render is hot before the first action. */
+export function warmUpApi(): Promise<ApiHealthState> {
+  if (warmedUpPromise) return warmedUpPromise;
+  warmedUpPromise = fetch(`${API_BASE_URL}/api/ping`, {
+    method: 'GET',
+    cache: 'no-store',
+  })
+    .then((res) => (res.ok ? 'ready' : 'offline') as ApiHealthState)
+    .catch(() => 'offline' as ApiHealthState);
+  return warmedUpPromise;
+}
+
 export class ApiError extends Error {
   readonly status: number;
 

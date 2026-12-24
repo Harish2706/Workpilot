@@ -3,7 +3,9 @@ package com.labslot.workflow;
 import java.util.List;
 import java.util.UUID;
 
+import com.labslot.common.RequestRateLimiter;
 import com.labslot.common.WorkspaceContext;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,9 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class WorkflowController {
 
     private final WorkflowService workflowService;
+    private final RequestRateLimiter rateLimiter;
 
-    public WorkflowController(WorkflowService workflowService) {
+    public WorkflowController(WorkflowService workflowService, RequestRateLimiter rateLimiter) {
         this.workflowService = workflowService;
+        this.rateLimiter = rateLimiter;
     }
 
     @PostMapping("/workflows/plan")
@@ -48,8 +52,10 @@ public class WorkflowController {
     public ResponseEntity<WorkflowDtos.ExecutionStatusResponse> runManual(
             @RequestHeader(WorkspaceContext.HEADER_NAME) String workspaceHeader,
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @Valid @RequestBody WorkflowDtos.ManualToolRunRequest request
+            @Valid @RequestBody WorkflowDtos.ManualToolRunRequest request,
+            HttpServletRequest servletRequest
     ) {
+        rateLimiter.checkRun(servletRequest);
         UUID workspaceId = WorkspaceContext.parseWorkspaceId(workspaceHeader);
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(workflowService.runManualTool(workspaceId, request, idempotencyKey));
@@ -68,8 +74,10 @@ public class WorkflowController {
     public ResponseEntity<WorkflowDtos.ExecutionStatusResponse> execute(
             @RequestHeader(WorkspaceContext.HEADER_NAME) String workspaceHeader,
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-            @PathVariable Long id
+            @PathVariable Long id,
+            HttpServletRequest servletRequest
     ) {
+        rateLimiter.checkRun(servletRequest);
         UUID workspaceId = WorkspaceContext.parseWorkspaceId(workspaceHeader);
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(workflowService.executeWorkflow(workspaceId, id, idempotencyKey));
@@ -96,8 +104,10 @@ public class WorkflowController {
     @PostMapping("/workflows/{id}/resume")
     public ResponseEntity<WorkflowDtos.ExecutionStatusResponse> resume(
             @RequestHeader(WorkspaceContext.HEADER_NAME) String workspaceHeader,
-            @PathVariable Long id
+            @PathVariable Long id,
+            HttpServletRequest servletRequest
     ) {
+        rateLimiter.checkRun(servletRequest);
         UUID workspaceId = WorkspaceContext.parseWorkspaceId(workspaceHeader);
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(workflowService.resumeWorkflow(workspaceId, id));

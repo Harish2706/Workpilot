@@ -5,8 +5,10 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 
+import com.labslot.common.RequestRateLimiter;
 import com.labslot.common.WorkspaceContext;
 import com.labslot.storage.StorageService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
@@ -32,18 +34,27 @@ public class FileController {
     private final FileService fileService;
     private final StorageService storageService;
     private final ContentInspector contentInspector;
+    private final RequestRateLimiter rateLimiter;
 
-    public FileController(FileService fileService, StorageService storageService, ContentInspector contentInspector) {
+    public FileController(
+            FileService fileService,
+            StorageService storageService,
+            ContentInspector contentInspector,
+            RequestRateLimiter rateLimiter
+    ) {
         this.fileService = fileService;
         this.storageService = storageService;
         this.contentInspector = contentInspector;
+        this.rateLimiter = rateLimiter;
     }
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<List<FileResponse>> upload(
             @RequestHeader(WorkspaceContext.HEADER_NAME) String workspaceHeader,
-            @RequestPart("files") List<MultipartFile> files
+            @RequestPart("files") List<MultipartFile> files,
+            HttpServletRequest servletRequest
     ) {
+        rateLimiter.checkUpload(servletRequest);
         UUID workspaceId = WorkspaceContext.parseWorkspaceId(workspaceHeader);
         return ResponseEntity.status(HttpStatus.CREATED).body(fileService.uploadFiles(workspaceId, files));
     }
