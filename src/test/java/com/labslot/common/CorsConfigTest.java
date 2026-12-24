@@ -2,10 +2,9 @@ package com.labslot.common;
 
 import java.util.List;
 
-import com.labslot.facility.FacilityController;
-import com.labslot.facility.FacilityResponse;
-import com.labslot.facility.FacilityService;
-import com.labslot.facility.FacilityType;
+import com.labslot.tool.ToolController;
+import com.labslot.tool.ToolDescriptor;
+import com.labslot.tool.ToolRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -20,7 +19,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(FacilityController.class)
+@WebMvcTest(ToolController.class)
 @Import({CorsConfig.class, GlobalExceptionHandler.class})
 @TestPropertySource(properties = "app.cors.allowed-origins=http://localhost:5173,https://labslot.vercel.app")
 class CorsConfigTest {
@@ -29,15 +28,16 @@ class CorsConfigTest {
     private MockMvc mockMvc;
 
     @MockitoBean
-    private FacilityService facilityService;
+    private ToolRegistry toolRegistry;
 
     @Test
     void allowsConfiguredLocalOrigin() throws Exception {
-        when(facilityService.listFacilities()).thenReturn(List.of(
-                new FacilityResponse(1L, "Systems Lab A-101", FacilityType.LAB, 40)
+        when(toolRegistry.listDescriptors()).thenReturn(List.of(
+                new ToolDescriptor("merge_pdf", "PDF", "Merge PDFs", "Merge PDFs",
+                        List.of("pdf"), List.of("application/pdf"), 2, 10, List.of(), "Merged PDF")
         ));
 
-        mockMvc.perform(get("/api/facilities")
+        mockMvc.perform(get("/api/tools")
                         .header("Origin", "http://localhost:5173"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"));
@@ -45,10 +45,10 @@ class CorsConfigTest {
 
     @Test
     void allowsConfiguredVercelPreflight() throws Exception {
-        mockMvc.perform(options("/api/bookings")
+        mockMvc.perform(options("/api/workflows/plan")
                         .header("Origin", "https://labslot.vercel.app")
                         .header("Access-Control-Request-Method", "PATCH")
-                        .header("Access-Control-Request-Headers", "content-type,authorization"))
+                        .header("Access-Control-Request-Headers", "content-type,authorization,x-workspace-id"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", "https://labslot.vercel.app"))
                 .andExpect(header().string("Access-Control-Allow-Methods", org.hamcrest.Matchers.containsString("PUT")))
@@ -57,7 +57,7 @@ class CorsConfigTest {
 
     @Test
     void rejectsDisallowedOrigin() throws Exception {
-        mockMvc.perform(get("/api/facilities")
+        mockMvc.perform(get("/api/tools")
                         .header("Origin", "https://untrusted.example"))
                 .andExpect(status().isForbidden())
                 .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));

@@ -19,6 +19,10 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: false
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 55MB
   lifecycle:
     timeout-per-shutdown-phase: 20s
 
@@ -42,3 +46,28 @@ management:
 app:
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  storage:
+    root: ${APP_STORAGE_ROOT:/tmp/workpilot}
+    ttl-minutes: ${APP_STORAGE_TTL_MINUTES:120}
+    max-file-bytes: ${APP_MAX_FILE_BYTES:26214400}
+    max-files-per-upload: ${APP_MAX_FILES_PER_UPLOAD:10}
+  execution:
+    max-threads: ${APP_EXECUTION_MAX_THREADS:2}
+    max-nodes-per-workflow: ${APP_MAX_NODES:15}
+    default-timeout-seconds: ${APP_STEP_TIMEOUT_SECONDS:60}
+    cleanup-interval-ms: ${APP_CLEANUP_INTERVAL_MS:900000}
+  office:
+    engine: ${APP_OFFICE_ENGINE:auto}
+    libreoffice-bin: ${APP_LIBREOFFICE_BIN:soffice}
+    timeout-seconds: ${APP_OFFICE_TIMEOUT_SECONDS:60}
+  drop:
+    max-payload-bytes: ${APP_DROP_MAX_PAYLOAD_BYTES:524288}
+    max-file-bytes: ${APP_DROP_MAX_FILE_BYTES:5242880}
+    max-total-storage-bytes: ${APP_DROP_MAX_TOTAL_BYTES:104857600}
+    rate-limit-per-minute: ${APP_DROP_RATE_LIMIT_PER_MIN:20}
+    cleanup-interval-ms: ${APP_DROP_CLEANUP_INTERVAL_MS:300000}
+    token-secret: ${APP_DROP_TOKEN_SECRET:}
+  feedback:
+    max-per-10min: ${APP_FEEDBACK_MAX_PER_10MIN:5}
+  admin:
+    key: ${APP_ADMIN_KEY:}

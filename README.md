@@ -1,151 +1,68 @@
-# LabSlot V1
+# WorkPilot (evolved from LabSlot V1)
 
-Modular monolith REST API for college room and seat bookings built with **Java 21**, **Spring Boot 3**, **PostgreSQL 16**, and **Flyway**.
+**One workspace. Any file. Any task.**
 
-## Project Layout
+WorkPilot is an open-source, zero-login AI workflow and file processing platform built on **Java 21**, **Spring Boot 3**, **PostgreSQL (Neon)**, **Flyway**, and **React + TypeScript + Vite + Tailwind CSS**.
 
-```text
-src/main/java/com/labslot/
-├── LabSlotApplication.java
-├── common/      # ApiErrorResponse, exceptions, GlobalExceptionHandler
-├── facility/    # Facility entity, repository, DTO, service, controller
-└── booking/     # Booking entity, repository, DTOs, service, controller
-src/main/resources/
-├── application.yml
-└── db/migration/V1__init.sql
-```
+> Legacy LabSlot booking/facility Java code and tests have been removed. Historical migrations (`V1__init.sql`, `V2__update_systems_lab_capacity.sql`) remain strictly for Flyway checksum history compatibility on existing Neon databases, and `V4__drop_legacy_labslot_tables.sql` drops the unused `bookings` and `facilities` tables.
 
-## Quick Start (Docker Compose)
+## Capabilities (All Real & Tested)
 
-1. Copy the env template and adjust credentials if desired:
+- **Zero-login anonymous workspace**: Browser generates a UUID stored in `localStorage` and sends `X-Workspace-Id` on every request — files, workflows, artifacts, and history are isolated per workspace with zero signup wall.
+- **Universal upload & magic-byte detection**: `PDF`, `DOCX`, `DOC`, `XLSX`, `XLS`, `PPTX`, `PPT`, `CSV`, `TSV`, `PNG`, `JPG`, `JPEG`, `WEBP`, `TXT`, `MD`, `ZIP` (max 25 MB/file, 10 files/request, spoofed extensions rejected, auto-expire after 2 hours on ephemeral storage).
+- **19 modular tools (`GET /api/tools`)**:
+  - **Convert (Hybrid engine — `APP_OFFICE_ENGINE=auto|java|libreoffice`)**: `spreadsheet_to_pdf`, `document_to_pdf`, `presentation_to_pdf`, `images_to_pdf`. Uses LibreOffice headless automatically when `soffice` is installed, and falls back seamlessly to pure-Java Apache POI + PDFBox on Render's 512 MB free tier.
+  - **PDF (Apache PDFBox)**: `validate_pdf`, `merge_pdf`, `split_pdf`, `reorder_pdf`, `rotate_pdf`, `extract_pdf_text`, `pdf_to_images`, `compress_pdf` (lossless/best-effort; reports honestly when a size limit isn't met).
+  - **Data (Apache POI & Commons CSV)**: `csv_to_excel`, `excel_to_csv`, `merge_excel`, `remove_duplicates`.
+  - **Archives (`java.util.zip`)**: `create_zip`, `extract_zip` (Zip-Slip & ZIP-bomb guards), `list_archive_contents`.
+- **Universal artifact chaining & typed DAG validation**: `PlanValidator` propagates MIME types across `step:<nodeId>.output[i]` edges so mixed pipelines (`report.xlsx → spreadsheet_to_pdf → merge_pdf`) validate cleanly before Step 1 runs. `DeterministicPlanner` automatically inserts conversion steps in your exact UI drag-and-drop order. Intermediate artifacts are auto-cleaned right after each run finishes, and final outputs can be downloaded or promoted (`POST /api/artifacts/{id}/promote`) straight into the next task without re-uploading.
 
-```bash
-cp .env.example .env
-```
+## Local Development
 
-2. Start PostgreSQL 16 and build/run the API:
-
-```bash
-docker compose up --build -d
-```
-
-3. Verify health:
-
-```bash
-curl http://localhost:8080/actuator/health
-```
-
-4. Stop everything (add `-v` to wipe the database volume):
-
-```bash
-docker compose down
-```
-
-## Running Locally Without Docker for the API
-
-Start only PostgreSQL, export the datasource variables with `localhost`, and run with Maven:
-
-```bash
-docker compose up -d db
-export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/labslot
-export SPRING_DATASOURCE_USERNAME=labslot
-export SPRING_DATASOURCE_PASSWORD=change_me_local_only
-mvn spring-boot:run
-```
-
-## API Examples
-
-### macOS / Linux / Git Bash
-
-List seeded facilities and health:
-
-```bash
-curl http://localhost:8080/actuator/health
-curl http://localhost:8080/api/facilities
-```
-
-Create a booking (timestamps must be in the future; overlapping active slots return `409 Conflict`):
-
-```bash
-curl -i -X POST http://localhost:8080/api/bookings \
-  -H "Content-Type: application/json" \
-  -d '{
-    "facilityId": 1,
-    "userEmail": "student@college.edu",
-    "startTime": "2027-03-01T10:00:00Z",
-    "endTime": "2027-03-01T11:00:00Z"
-  }'
-```
-
-Cancel a booking:
-
-```bash
-curl -i -X DELETE http://localhost:8080/api/bookings/1
-```
-
-### Windows PowerShell 5.1 (`curl.exe`)
-
-PowerShell 5.1 strips unescaped `"` inside single quotes when calling native executables, so escape inner quotes with `\"`:
+### Backend (Docker Compose with PostgreSQL 16)
 
 ```powershell
-# Health & facilities
+docker compose --env-file e:\labslot\.env.example up --build -d
 curl.exe -i http://localhost:8080/actuator/health
-curl.exe -i http://localhost:8080/api/facilities
-
-# Create booking (201 Created)
-curl.exe -i -X POST http://localhost:8080/api/bookings -H "Content-Type: application/json" -d '{\"facilityId\":1,\"userEmail\":\"alice@college.edu\",\"startTime\":\"2027-04-01T10:00:00Z\",\"endTime\":\"2027-04-01T11:00:00Z\"}'
-
-# Overlapping booking (409 Conflict)
-curl.exe -i -X POST http://localhost:8080/api/bookings -H "Content-Type: application/json" -d '{\"facilityId\":1,\"userEmail\":\"bob@college.edu\",\"startTime\":\"2027-04-01T10:30:00Z\",\"endTime\":\"2027-04-01T11:30:00Z\"}'
-
-# Cancel booking (200 OK, status: CANCELLED)
-curl.exe -i -X DELETE http://localhost:8080/api/bookings/1
 ```
 
-## Frontend (React + Vite + Tailwind)
+### Frontend (Vite dev server)
 
-```bash
+```powershell
 cd frontend
-cp .env.example .env
+Copy-Item .env.example .env
 npm install
 npm run dev
 ```
 
-Opens at `http://localhost:5173` and connects to `VITE_API_BASE_URL` (default `http://localhost:8080`). On the backend, configure allowed origins via `APP_CORS_ALLOWED_ORIGINS` (comma-separated, e.g. `http://localhost:5173,https://your-app.vercel.app`).
+Open `http://localhost:5173`.
 
-## Free Deployment Checklist (Neon → Render → Vercel + GitHub Actions)
+## API Quick Test (PowerShell 5.1)
 
-1. **Database — Neon (Serverless Postgres)**
-   - Create/use a Neon project (free tier) and copy the **direct (unpooled)** connection string so Flyway migrations and JPA both work reliably.
-   - Convert it to JDBC format for Spring Boot:
-     - `SPRING_DATASOURCE_URL`: `jdbc:postgresql://<host>:5432/<db>?sslmode=require`
-     - `SPRING_DATASOURCE_USERNAME`: `<neon-user>`
-     - `SPRING_DATASOURCE_PASSWORD`: `<neon-password>`
-   - Flyway (`V1__init.sql`) runs automatically on first app boot with `ddl-auto: validate`. Never commit `.env`, `.env.local`, or `.neon`.
+```powershell
+$ws = [guid]::NewGuid().ToString()
 
-2. **Backend — Render (Docker Web Service, Free Tier)**
-   - Push this repo to GitHub (make sure `git status` shows no `.env`, `.env.local`, or `.neon` files).
-   - In Render → **New +** → **Web Service** → connect your GitHub repo.
-   - Runtime: **Docker** (uses root `Dockerfile`).
-   - Instance type: **Free**.
-   - Set **Auto-Deploy** to **No** so GitHub Actions controls deployments after CI passes.
-   - Add **Environment Variables** in Render:
-     - `SPRING_DATASOURCE_URL`
-     - `SPRING_DATASOURCE_USERNAME`
-     - `SPRING_DATASOURCE_PASSWORD`
-     - `APP_CORS_ALLOWED_ORIGINS` (temporarily `http://localhost:5173`; update with your Vercel URL in step 4)
-   - Copy the **Deploy Hook** URL from Render (**Settings → Deploy Hook**) and save it in GitHub → **Settings → Secrets and variables → Actions** as `RENDER_DEPLOY_HOOK_URL`.
-   - Note: Render injects `PORT`; `application.yml` already binds `server.port: ${PORT:8080}`.
+# Health & tool registry
+curl.exe -i http://localhost:8080/actuator/health
+curl.exe -i http://localhost:8080/api/tools
 
-3. **Frontend — Vercel (Free Tier)**
-   - In Vercel → **Add New Project** → import the same GitHub repo.
-   - Set **Root Directory** to `frontend` (Framework Preset: **Vite**).
-   - Add Environment Variable:
-     - `VITE_API_BASE_URL` = `https://<your-render-service>.onrender.com` (no trailing slash).
-   - Deploy and copy the live Vercel URL (`https://<your-app>.vercel.app`).
+# Upload a file
+curl.exe -i -H "X-Workspace-Id: $ws" -F "files=@sample.pdf" http://localhost:8080/api/files/upload
 
-4. **Finish CORS Wiring & Verify**
-   - In Render → **Environment**, set `APP_CORS_ALLOWED_ORIGINS` to:
-     `https://<your-app>.vercel.app,http://localhost:5173`
-   - Trigger a deploy (or push to `main` to run `.github/workflows/ci-cd.yml`).
-   - Verify `https://<your-render-service>.onrender.com/actuator/health` returns `{"status":"UP"}`, then open your Vercel URL and create + cancel a test booking.
+# Plan a workflow
+curl.exe -i -X POST http://localhost:8080/api/workflows/plan `
+  -H "Content-Type: application/json" `
+  -H "X-Workspace-Id: $ws" `
+  -d '{\"prompt\":\"Extract text from this PDF\",\"fileIds\":[1]}'
+
+# Execute & poll status
+curl.exe -i -X POST -H "X-Workspace-Id: $ws" http://localhost:8080/api/workflows/1/execute
+curl.exe -i -H "X-Workspace-Id: $ws" http://localhost:8080/api/workflows/1/status
+```
+
+## Deployment (Neon + Render + Vercel + GitHub Actions)
+
+- **Neon Postgres**: Flyway automatically applies `V3__workpilot_schema.sql` on first boot with `ddl-auto: validate`. Never commit `.env`, `.env.local`, or `.neon`.
+- **Render (Docker Web Service, Free)**: Uses root `Dockerfile`. Auto-Deploy is **OFF**; GitHub Actions (`.github/workflows/ci-cd.yml`) runs `backend-ci` + `frontend-ci` and triggers `RENDER_DEPLOY_HOOK_URL` on push to `main`. Required env vars: `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `APP_CORS_ALLOWED_ORIGINS=https://labslot-nine.vercel.app`.
+- **Vercel**: Root directory `frontend`, output `dist`, env var `VITE_API_BASE_URL=https://labslot-h9x1.onrender.com`.
+- Note: On Render's free tier, local disk (`/tmp/workpilot`) is ephemeral and sleeps after inactivity. The frontend uses a 75s timeout and wake-up banner, and `StorageService` is ready to swap to Cloudflare R2 / S3 when persistent storage is needed.

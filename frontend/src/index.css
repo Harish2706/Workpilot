@@ -1,3 +1,569 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
+:root {
+  --wp-ink: #171717;
+  --wp-paper: #fffdf5;
+  --wp-yellow: #ffdf38;
+  --wp-purple: #c4adff;
+  --wp-lime: #ceff75;
+  --wp-orange: #ff8d63;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--wp-paper);
+  color: var(--wp-ink);
+  font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-wp {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+.wp-grid-bg {
+  background-color: var(--wp-yellow);
+  background-image:
+    linear-gradient(#17171714 1px, transparent 1px),
+    linear-gradient(90deg, #17171714 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.wp-card {
+  background: #ffffff;
+  border: 3px solid var(--wp-ink);
+  box-shadow: 6px 6px 0 var(--wp-ink);
+}
+
+.wp-card-sm {
+  background: #ffffff;
+  border: 2px solid var(--wp-ink);
+  box-shadow: 3px 3px 0 var(--wp-ink);
+}
+
+.wp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 3px solid var(--wp-ink);
+  box-shadow: 4px 4px 0 var(--wp-ink);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  padding: 0.625rem 1.125rem;
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.wp-btn:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--wp-ink);
+}
+
+.wp-btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--wp-ink);
+}
+
+.wp-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wp-btn-primary {
+  background: var(--wp-yellow);
+  color: var(--wp-ink);
+}
+
+.wp-btn-secondary {
+  background: #ffffff;
+  color: var(--wp-ink);
+}
+
+.wp-btn-lime {
+  background: var(--wp-lime);
+  color: var(--wp-ink);
+}
+
+.wp-btn-danger {
+  background: var(--wp-orange);
+  color: var(--wp-ink);
+}
+
+.wp-input {
+  width: 100%;
+  border: 2px solid var(--wp-ink);
+  background: #ffffff;
+  color: var(--wp-ink);
+  padding: 0.625rem 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.wp-input:focus-visible,
+.wp-btn:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #7340cb;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wp-btn,
+  .wp-btn:hover,
+  .wp-btn:active {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* ============================================================================
+   DARK MODE — Apple Music inspired (restrained, monochrome, single crimson accent)
+   ============================================================================ */
+html[data-theme="dark"] {
+  --am-bg: #000000;
+  --am-surface: #1c1c1e;
+  --am-surface-2: #242426;
+  --am-surface-3: #2c2c2e;
+  --am-hairline: rgba(255, 255, 255, 0.085);
+  --am-hairline-strong: rgba(255, 255, 255, 0.16);
+  --am-text: #f5f5f7;
+  --am-text-secondary: #a1a1a6;
+  --am-text-tertiary: #6e6e73;
+  --am-red: #fa243c;
+  --am-red-hover: #ff375f;
+  --am-red-soft: rgba(250, 36, 60, 0.14);
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] ::selection {
+  background: rgba(250, 36, 60, 0.35);
+  color: #ffffff;
+}
+
+/* Minimal macOS-style dark scrollbar */
+html[data-theme="dark"] ::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+html[data-theme="dark"] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+  background-clip: padding-box;
+}
+
+html[data-theme="dark"] body {
+  background-color: var(--am-bg);
+  background-image: none;
+  color: var(--am-text);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Space Grotesk', system-ui, sans-serif;
+  letter-spacing: -0.011em;
+}
+
+html[data-theme="dark"] h1,
+html[data-theme="dark"] h2,
+html[data-theme="dark"] h3 {
+  letter-spacing: -0.025em;
+  color: var(--am-text);
+}
+
+/* Clean solid hero surface — zero grid clutter, zero neon aurora */
+html[data-theme="dark"] .wp-grid-bg {
+  background-color: #0d0d0f;
+  background-image: none;
+  border-bottom: 1px solid var(--am-hairline) !important;
+  box-shadow: none;
+}
+
+/* Apple vibrancy top navigation bar */
+html[data-theme="dark"] header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(22, 22, 24, 0.78) !important;
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border-bottom: 1px solid var(--am-hairline) !important;
+  box-shadow: none;
+}
+
+/* Iconic Apple Music red brand mark */
+html[data-theme="dark"] header span[aria-hidden="true"].bg-\[\#ffdf38\] {
+  background: var(--am-red) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] header nav button {
+  border-radius: 8px !important;
+  border-width: 1px !important;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+html[data-theme="dark"] header nav button.bg-\[\#ffdf38\] {
+  background: var(--am-red-soft) !important;
+  border-color: transparent !important;
+  color: var(--am-red) !important;
+}
+
+html[data-theme="dark"] header nav button:not(.bg-\[\#ffdf38\]):hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: var(--am-text) !important;
+}
+
+html[data-theme="dark"] footer {
+  background: #000000 !important;
+  border-top: 1px solid var(--am-hairline) !important;
+}
+
+/* Sleek flat Apple-style elevated cards */
+html[data-theme="dark"] .wp-card {
+  background: var(--am-surface);
+  border: 1px solid var(--am-hairline);
+  border-radius: 14px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  color: var(--am-text);
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+html[data-theme="dark"] .wp-card-sm {
+  background: var(--am-surface);
+  border: 1px solid var(--am-hairline);
+  border-radius: 10px;
+  box-shadow: none;
+  color: var(--am-text);
+}
+
+/* Clean, refined Apple Music buttons */
+html[data-theme="dark"] .wp-btn {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  box-shadow: none;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: background-color 140ms ease, opacity 140ms ease, transform 120ms ease;
+}
+
+html[data-theme="dark"] .wp-btn:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .wp-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+html[data-theme="dark"] .wp-btn-primary,
+html[data-theme="dark"] .wp-btn-lime {
+  background: var(--am-red) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="dark"] .wp-btn-primary:hover:not(:disabled),
+html[data-theme="dark"] .wp-btn-lime:hover:not(:disabled) {
+  background: var(--am-red-hover) !important;
+}
+
+html[data-theme="dark"] .wp-btn-secondary {
+  background: var(--am-surface-2) !important;
+  border-color: var(--am-hairline) !important;
+  color: var(--am-text) !important;
+}
+
+html[data-theme="dark"] .wp-btn-secondary:hover:not(:disabled) {
+  background: var(--am-surface-3) !important;
+  border-color: var(--am-hairline-strong) !important;
+}
+
+html[data-theme="dark"] .wp-btn-danger {
+  background: var(--am-red-soft) !important;
+  border-color: rgba(250, 36, 60, 0.35) !important;
+  color: var(--am-red-hover) !important;
+}
+
+/* Crisp recessed dark inputs */
+html[data-theme="dark"] .wp-input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select {
+  background-color: #161618;
+  color: var(--am-text);
+  border: 1px solid var(--am-hairline-strong);
+  border-radius: 10px;
+  box-shadow: none;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+html[data-theme="dark"] .wp-input:focus,
+html[data-theme="dark"] textarea:focus,
+html[data-theme="dark"] select:focus {
+  background-color: #1c1c1e;
+  border-color: var(--am-red);
+  box-shadow: 0 0 0 3px var(--am-red-soft);
+  outline: none;
+}
+
+/* Neutral surface mapping */
+html[data-theme="dark"] .bg-\[\#fffdf5\],
+html[data-theme="dark"] .bg-white {
+  background-color: var(--am-surface) !important;
+  color: var(--am-text);
+}
+
+html[data-theme="dark"] .bg-neutral-50,
+html[data-theme="dark"] .bg-neutral-100,
+html[data-theme="dark"] .bg-neutral-200 {
+  background-color: var(--am-surface-2) !important;
+  color: var(--am-text);
+}
+
+html[data-theme="dark"] .hover\:bg-neutral-100:hover,
+html[data-theme="dark"] .hover\:bg-\[\#fffdf5\]:hover {
+  background-color: var(--am-surface-3) !important;
+}
+
+html[data-theme="dark"] .border-\[\#171717\],
+html[data-theme="dark"] .border-neutral-300 {
+  border-color: var(--am-hairline-strong) !important;
+}
+
+html[data-theme="dark"] .text-\[\#171717\],
+html[data-theme="dark"] .text-neutral-900,
+html[data-theme="dark"] .text-neutral-800 {
+  color: var(--am-text) !important;
+}
+
+html[data-theme="dark"] .text-neutral-700,
+html[data-theme="dark"] .text-neutral-600,
+html[data-theme="dark"] .text-neutral-500 {
+  color: var(--am-text-secondary) !important;
+}
+
+/* Restrained single-accent badges & highlights (zero rainbow clutter) */
+html[data-theme="dark"] .bg-\[\#ffdf38\] {
+  background: var(--am-red-soft) !important;
+  border-color: rgba(250, 36, 60, 0.28) !important;
+  color: var(--am-red-hover) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#c4adff\] {
+  background: var(--am-surface-3) !important;
+  border-color: var(--am-hairline-strong) !important;
+  color: var(--am-text) !important;
+  box-shadow: none;
+}
+
+/* Hero headline highlight — sleek Apple Music red */
+html[data-theme="dark"] h1 span.bg-\[\#c4adff\] {
+  background: transparent !important;
+  border: none !important;
+  color: var(--am-red) !important;
+  padding: 0 !important;
+  margin-top: 0.25rem;
+}
+
+html[data-theme="dark"] .bg-\[\#ceff75\] {
+  background: rgba(48, 209, 88, 0.14) !important;
+  border-color: rgba(48, 209, 88, 0.30) !important;
+  color: #30d158 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#ff8d63\] {
+  background: rgba(250, 36, 60, 0.14) !important;
+  border-color: rgba(250, 36, 60, 0.32) !important;
+  color: #ff453a !important;
+}
+
+/* Subtle clean monochrome showcase cards with quiet hover lift */
+html[data-theme="dark"] .wp-card.bg-\[\#c4adff\],
+html[data-theme="dark"] .wp-card.bg-\[\#ceff75\],
+html[data-theme="dark"] .wp-card.bg-\[\#ff8d63\] {
+  background: var(--am-surface) !important;
+  border: 1px solid var(--am-hairline) !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+  color: var(--am-text) !important;
+}
+
+html[data-theme="dark"] .wp-card.bg-\[\#c4adff\]:hover,
+html[data-theme="dark"] .wp-card.bg-\[\#ceff75\]:hover,
+html[data-theme="dark"] .wp-card.bg-\[\#ff8d63\]:hover {
+  background: var(--am-surface-2) !important;
+  border-color: var(--am-hairline-strong) !important;
+  transform: none;
+}
+
+html[data-theme="dark"] .wp-card.bg-\[\#c4adff\] p:first-child,
+html[data-theme="dark"] .wp-card.bg-\[\#ceff75\] p:first-child,
+html[data-theme="dark"] .wp-card.bg-\[\#ff8d63\] p:first-child {
+  color: var(--am-red) !important;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="dark"] .wp-card.bg-\[\#c4adff\] h3,
+html[data-theme="dark"] .wp-card.bg-\[\#ceff75\] h3,
+html[data-theme="dark"] .wp-card.bg-\[\#ff8d63\] h3 {
+  color: var(--am-text) !important;
+  font-weight: 600;
+}
+
+html[data-theme="dark"] .wp-card.bg-\[\#c4adff\] p:last-child,
+html[data-theme="dark"] .wp-card.bg-\[\#ceff75\] p:last-child,
+html[data-theme="dark"] .wp-card.bg-\[\#ff8d63\] p:last-child {
+  color: var(--am-text-secondary) !important;
+}
+
+/* Tracker bar & dark pills */
+html[data-theme="dark"] .bg-\[\#171717\] {
+  background: #141416 !important;
+  color: var(--am-text) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#171717\] * {
+  color: inherit;
+}
+
+html[data-theme="dark"] .hover\:bg-\[\#ffdf38\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#ceff75\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#c4adff\]:hover {
+  background: var(--am-surface-3) !important;
+  color: var(--am-text) !important;
+}
+
+html[data-theme="dark"] .hover\:bg-\[\#ff8d63\]:hover {
+  background: var(--am-red-soft) !important;
+  color: var(--am-red-hover) !important;
+}
+
+/* Soft tinted alert boxes */
+html[data-theme="dark"] .bg-\[\#ffdf38\]\/40,
+html[data-theme="dark"] .bg-\[\#ffdf38\]\/55,
+html[data-theme="dark"] .bg-\[\#ffdf38\]\/70,
+html[data-theme="dark"] .bg-\[\#c4adff\]\/35,
+html[data-theme="dark"] .bg-\[\#c4adff\]\/50 {
+  background: var(--am-surface-2) !important;
+  border-color: var(--am-hairline-strong) !important;
+  color: var(--am-text-secondary) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#ceff75\]\/55,
+html[data-theme="dark"] .bg-\[\#ceff75\]\/50 {
+  background: rgba(48, 209, 88, 0.10) !important;
+  border-color: rgba(48, 209, 88, 0.25) !important;
+  color: #86efac !important;
+}
+
+html[data-theme="dark"] ::placeholder {
+  color: var(--am-text-tertiary);
+}
+
+/* Remove harsh boxy inline shadows & round corners consistently */
+html[data-theme="dark"] [style*="box-shadow"] {
+  border-radius: 12px;
+  box-shadow: none !important;
+}
+
+/* Frosted Apple-style sheet backdrop for CommandPalette & modals */
+html[data-theme="dark"] .bg-\[\#171717\]\/45 {
+  background-color: rgba(0, 0, 0, 0.62) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+html[data-theme="dark"] [role="dialog"] > div {
+  border-radius: 16px !important;
+  border: 1px solid var(--am-hairline-strong) !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72) !important;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="dark"] .wp-card,
+  html[data-theme="dark"] .wp-btn,
+  html[data-theme="dark"] header nav button {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* Mobile & cross-device ergonomics */
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100vw;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 767px) {
+  /* Prevent iOS Safari from auto-zooming on input focus */
+  input[type="text"],
+  input[type="password"],
+  input[type="email"],
+  input[type="number"],
+  input[type="search"],
+  textarea,
+  select,
+  .wp-input {
+    font-size: 16px !important;
+  }
+
+  .wp-btn {
+    min-height: 44px;
+    padding: 0.625rem 1rem;
+  }
+}
+
+/* Apple vibrancy styling for mobile bottom tab bar in dark mode */
+html[data-theme="dark"] .wp-mobile-nav {
+  background: rgba(22, 22, 24, 0.84) !important;
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border-top: 1px solid var(--am-hairline) !important;
+}
+
+html[data-theme="dark"] .wp-mobile-nav button.bg-\[\#ffdf38\] {
+  background: transparent !important;
+  color: var(--am-red) !important;
+  border-color: transparent !important;
+}
+
+html[data-theme="dark"] .wp-mobile-nav button:not(.bg-\[\#ffdf38\]) {
+  color: var(--am-text-secondary) !important;
+}
+
+/* Mobile bottom-sheet polish for modals in dark mode */
+@media (max-width: 639px) {
+  html[data-theme="dark"] [role="dialog"] > div {
+    border-bottom-left-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+  }
+}
+
+/* Floating Suggestions pill styling in Apple Music dark mode */
+html[data-theme="dark"] .wp-fab-feedback {
+  background: var(--am-red) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 999px !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
+}
+
+html[data-theme="dark"] .wp-fab-feedback:hover {
+  background: var(--am-red-hover) !important;
+}

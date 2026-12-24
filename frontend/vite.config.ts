@@ -8,4 +8,17 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
   },
+  build: {
+    chunkSizeWarningLimit: 700,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ['react', 'react-dom'],
+          pdfjs: ['pdfjs-dist'],
+          'pdf-lib': ['pdf-lib'],
+          office: ['docx', 'mammoth'],
+        },
+      },
+    },
+  },
 });
