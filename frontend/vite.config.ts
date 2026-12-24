@@ -14,6 +14,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           react: ['react', 'react-dom'],
+          posthog: ['posthog-js', '@posthog/react'],
           pdfjs: ['pdfjs-dist'],
           'pdf-lib': ['pdf-lib'],
           office: ['docx', 'mammoth'],

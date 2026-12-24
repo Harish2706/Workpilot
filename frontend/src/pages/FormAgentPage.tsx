@@ -1,18 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createDrop } from '../api/drops';
+import { submitFeedback } from '../api/feedback';
 import { deleteFile, listFiles, uploadFiles } from '../api/files';
 import {
   matchFormQuestions,
+  parsePublicGoogleForm,
   type FormQuestionInput,
   type FormSuggestionItem,
+  type PublicFormField,
 } from '../api/formAgent';
 import { DropZone } from '../components/DropZone';
 import type { CreateDropResponse, UploadedFileDto } from '../types';
+import { trackEvent } from '../utils/analytics';
 import {
   buildPrefilledGoogleFormUrl,
   parseGoogleFormPrefillUrl,
   RECOMMENDED_MAX_URL_LENGTH,
 } from '../utils/googleFormUrl';
+import { matchQuestionsInBrowser } from '../utils/clientFormExtractor';
+import { saveLocalHistoryEntry } from '../utils/localHistory';
 
 type SourceMode = 'upload' | 'text';
 type InputMode = 'questions' | 'url';
@@ -100,6 +106,48 @@ function triggerTextDownload(content: string, filename: string, mimeType: string
 }
 
 const DRAFT_STORAGE_KEY = 'workpilot.formAgentDraft';
+const PROFILE_STORAGE_KEY = 'workpilot.savedProfile';
+
+interface SavedProfile {
+  fullName: string;
+  rollNo: string;
+  phone: string;
+  email: string;
+  college: string;
+  degree: string;
+  gradYear: string;
+  cgpa: string;
+  github: string;
+  linkedin: string;
+}
+
+const EMPTY_PROFILE: SavedProfile = {
+  fullName: '',
+  rollNo: '',
+  phone: '',
+  email: '',
+  college: '',
+  degree: '',
+  gradYear: '',
+  cgpa: '',
+  github: '',
+  linkedin: '',
+};
+
+function profileToSourceText(p: SavedProfile): string {
+  const lines: string[] = [];
+  if (p.fullName.trim()) lines.push(`Name: ${p.fullName.trim()}`);
+  if (p.rollNo.trim()) lines.push(`Roll No: ${p.rollNo.trim()}`);
+  if (p.phone.trim()) lines.push(`Phone: ${p.phone.trim()}`);
+  if (p.email.trim()) lines.push(`Email: ${p.email.trim()}`);
+  if (p.college.trim()) lines.push(p.college.trim());
+  if (p.degree.trim()) lines.push(`Degree: ${p.degree.trim()}`);
+  if (p.gradYear.trim()) lines.push(`Graduation Year: ${p.gradYear.trim()}`);
+  if (p.cgpa.trim()) lines.push(`CGPA: ${p.cgpa.trim()}`);
+  if (p.github.trim()) lines.push(`GitHub: ${p.github.trim()}`);
+  if (p.linkedin.trim()) lines.push(`LinkedIn: ${p.linkedin.trim()}`);
+  return lines.join('\n');
+}
 
 const SAMPLE_RESUME = `Harish Kumar
 Email: harish.kumar@college.edu
@@ -116,9 +164,10 @@ Technical Skills: Java, Spring Boot, React, TypeScript, PostgreSQL`;
 
 interface FormAgentPageProps {
   initialPreset?: string;
+  autoDemo?: boolean;
 }
 
-export function FormAgentPage({ initialPreset }: FormAgentPageProps) {
+export function FormAgentPage({ initialPreset, autoDemo }: FormAgentPageProps) {
   const [sourceMode, setSourceMode] = useState<SourceMode>('upload');
   const [sourceText, setSourceText] = useState('');
   const [files, setFiles] = useState<UploadedFileDto[]>([]);
@@ -146,6 +195,28 @@ export function FormAgentPage({ initialPreset }: FormAgentPageProps) {
   const [sendingDrop, setSendingDrop] = useState(false);
   const [dropResult, setDropResult] = useState<CreateDropResponse | null>(null);
   const [dropError, setDropError] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'ready' | 'raw'>('ready');
+  const [ratingSent, setRatingSent] = useState<'up' | 'down' | null>(null);
+  const [timeSavedMin, setTimeSavedMin] = useState<number>(0);
+
+  // Regular public /viewform parsing state
+  const [loadingPublicForm, setLoadingPublicForm] = useState(false);
+  const [publicFormTitle, setPublicFormTitle] = useState('');
+  const [publicFormFields, setPublicFormFields] = useState<PublicFormField[]>([]);
+  const [publicFormError, setPublicFormError] = useState<string | null>(null);
+
+  // Opt-in localStorage Saved Details profile (never sent to server/PostHog)
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profile, setProfile] = useState<SavedProfile>(() => {
+    try {
+      const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+      if (raw) return { ...EMPTY_PROFILE, ...(JSON.parse(raw) as Partial<SavedProfile>) };
+    } catch {
+      // ignore storage errors
+    }
+    return EMPTY_PROFILE;
+  });
+  const [profileNotice, setProfileNotice] = useState<string | null>(null);
 
   // Restore saved local draft (unless deep-linked with a specific preset)
   useEffect(() => {
@@ -200,13 +271,37 @@ export function FormAgentPage({ initialPreset }: FormAgentPageProps) {
     }
   }
 
-  function loadSampleResume() {
+  function loadSampleResume(runNow = false) {
     setSourceMode('text');
     setSourceText(SAMPLE_RESUME);
     setInputMode('questions');
-    setQuestionsText(PRESETS[0].questions.join('\n'));
+    const qList = PRESETS[0].questions;
+    setQuestionsText(qList.join('\n'));
     setError(null);
+    if (runNow) {
+      const inputs: FormQuestionInput[] = qList.map((label, idx) => ({
+        id: `q-${idx + 1}`,
+        label,
+        entryKey: null,
+        isCheckbox: false,
+        datePart: null,
+      }));
+      const localMatches = matchQuestionsInBrowser(SAMPLE_RESUME, inputs);
+      setSuggestions(localMatches);
+      setProviderNote('Processed privately inside your browser — nothing uploaded.');
+      setTimeSavedMin(Math.max(2, Math.round(localMatches.filter((m) => m.value).length * 0.6)));
+      setRatingSent(null);
+      setViewMode('ready');
+      setFilter('ALL');
+    }
   }
+
+  useEffect(() => {
+    if (autoDemo) {
+      loadSampleResume(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoDemo]);
 
   useEffect(() => {
     void listFiles()
@@ -227,16 +322,33 @@ export function FormAgentPage({ initialPreset }: FormAgentPageProps) {
     [inputMode, prefillTemplateUrl],
   );
 
+  const looksLikeRegularViewForm = useMemo(() => {
+    const trimmed = prefillTemplateUrl.trim();
+    return /^https:\/\/docs\.google\.com\/forms\/d\/(?:e\/)?[A-Za-z0-9_-]{10,}\/viewform/i.test(trimmed)
+      && !trimmed.includes('entry.');
+  }, [prefillTemplateUrl]);
+
   const activeQuestions = useMemo<FormQuestionInput[]>(() => {
     if (inputMode === 'url') {
-      if (!parsedUrl?.valid) return [];
-      return parsedUrl.entries.map((entry) => ({
-        id: entry.id,
-        label: entry.label,
-        entryKey: entry.entryKey,
-        isCheckbox: entry.isCheckbox,
-        datePart: entry.datePart,
-      }));
+      if (parsedUrl?.valid) {
+        return parsedUrl.entries.map((entry) => ({
+          id: entry.id,
+          label: entry.label,
+          entryKey: entry.entryKey,
+          isCheckbox: entry.isCheckbox,
+          datePart: entry.datePart,
+        }));
+      }
+      if (publicFormFields.length > 0) {
+        return publicFormFields.map((f) => ({
+          id: f.id,
+          label: f.label,
+          entryKey: f.entryKey,
+          isCheckbox: f.isCheckbox,
+          datePart: null,
+        }));
+      }
+      return [];
     }
     return questionsText
       .split(/\r?\n/)
@@ -318,8 +430,63 @@ export function FormAgentPage({ initialPreset }: FormAgentPageProps) {
     );
   }
 
+  async function handleParsePublicForm() {
+    setPublicFormError(null);
+    setError(null);
+    setLoadingPublicForm(true);
+    try {
+      const result = await parsePublicGoogleForm(prefillTemplateUrl.trim());
+      setPublicFormTitle(result.title || 'Google Form');
+      setPublicFormFields(result.fields);
+    } catch (err) {
+      setPublicFormFields([]);
+      setPublicFormTitle('');
+      setPublicFormError(
+        err instanceof Error
+          ? err.message
+          : 'This form could not be read automatically. Use Paste Questions instead.',
+      );
+    } finally {
+      setLoadingPublicForm(false);
+    }
+  }
+
+  function handleSaveProfileLocally() {
+    try {
+      window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+      setProfileNotice('Saved locally in this browser.');
+      window.setTimeout(() => setProfileNotice(null), 2000);
+    } catch {
+      setProfileNotice('Could not save in browser storage.');
+    }
+  }
+
+  function handleUseProfile() {
+    const text = profileToSourceText(profile);
+    if (!text) {
+      setProfileNotice('Fill at least one field first.');
+      return;
+    }
+    setSourceMode('text');
+    setSourceText(text);
+    setProfileNotice('Loaded into source text.');
+    window.setTimeout(() => setProfileNotice(null), 2000);
+  }
+
+  function handleClearProfile() {
+    setProfile(EMPTY_PROFILE);
+    try {
+      window.localStorage.removeItem(PROFILE_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    setProfileNotice('Saved details cleared.');
+    window.setTimeout(() => setProfileNotice(null), 2000);
+  }
+
   async function handleExtractAndMatch() {
     setError(null);
+    setPublicFormError(null);
     setDropResult(null);
     setDropError(null);
     const trimmedSourceText = sourceText.trim();
@@ -334,29 +501,135 @@ export function FormAgentPage({ initialPreset }: FormAgentPageProps) {
       );
       return;
     }
-    if (activeQuestions.length === 0) {
+
+    let resolvedQuestions = activeQuestions;
+
+    // Auto-fetch public /viewform questions seamlessly when user clicks Extract & Match directly.
+    if (inputMode === 'url' && looksLikeRegularViewForm && resolvedQuestions.length === 0) {
+      setLoadingPublicForm(true);
+      setMatching(true);
+      setMatchStage('Reading form link…');
+      try {
+        const result = await parsePublicGoogleForm(prefillTemplateUrl.trim());
+        setPublicFormTitle(result.title || 'Google Form');
+        setPublicFormFields(result.fields);
+        resolvedQuestions = result.fields.map((f) => ({
+          id: f.id,
+          label: f.label,
+          entryKey: f.entryKey,
+          isCheckbox: f.isCheckbox,
+          datePart: null,
+        }));
+      } catch (err) {
+        setPublicFormFields([]);
+        setPublicFormTitle('');
+        setPublicFormError(
+          err instanceof Error
+            ? err.message
+            : 'This form could not be read automatically. Use Paste Questions instead.',
+        );
+        setLoadingPublicForm(false);
+        setMatching(false);
+        setMatchStage(null);
+        return;
+      } finally {
+        setLoadingPublicForm(false);
+      }
+    }
+
+    if (resolvedQuestions.length === 0) {
       setError(
         inputMode === 'url'
-          ? parsedUrl?.error || 'Paste a valid Google Forms prefill URL with entry.<id> parameters.'
+          ? looksLikeRegularViewForm
+            ? 'Could not find readable questions in that form link. Use Paste Questions instead.'
+            : 'Paste a public Google Form link ending in /viewform, or switch to Paste Questions.'
           : 'Add at least one question (one per line).',
       );
+      setMatching(false);
+      setMatchStage(null);
+      return;
+    }
+
+    // Privacy-first fast path: pasted resume text is processed 100% inside the browser (0 bytes sent to server).
+    if (effectiveFileIds.length === 0 && effectiveText && !useAiHook) {
+      trackEvent('workpilot_flow_started', { flow: 'form_agent_browser' });
+      const localMatches = matchQuestionsInBrowser(effectiveText, resolvedQuestions);
+      const filled = localMatches.filter((m) => m.value).length;
+      const savedMin = Math.max(1, Math.round(filled * 0.6));
+      setSuggestions(localMatches);
+      setProviderNote('Processed privately inside your browser — nothing uploaded.');
+      setTimeSavedMin(savedMin);
+      setRatingSent(null);
+      setViewMode('ready');
+      setFilter('ALL');
+      setMatching(false);
+      setMatchStage(null);
+      trackEvent('workpilot_flow_succeeded', { flow: 'form_agent_browser', itemCount: filled });
+      const answerPack = localMatches
+        .map((s) => `${s.label}${s.entryKey ? ` (${s.entryKey})` : ''}: ${s.value || '—'}`)
+        .join('\n');
+      void saveLocalHistoryEntry({
+        title: 'Form Answer Pack',
+        toolLabel: 'Form Agent',
+        timeSavedMin: savedMin,
+        summary: `${filled} of ${localMatches.length} fields matched`,
+        beforeFile: {
+          name: 'source-text.txt',
+          mimeType: 'text/plain',
+          blob: new Blob([effectiveText], { type: 'text/plain;charset=utf-8' }),
+        },
+        afterFile: {
+          name: 'form-answers.txt',
+          mimeType: 'text/plain',
+          blob: new Blob([answerPack], { type: 'text/plain;charset=utf-8' }),
+        },
+      });
       return;
     }
 
     setMatching(true);
     setMatchStage('Reading source…');
+    trackEvent('workpilot_flow_started', { flow: 'form_agent_server' });
     const stageTimer = window.setTimeout(() => setMatchStage('Matching fields…'), 600);
     try {
       const response = await matchFormQuestions(
         effectiveFileIds,
-        activeQuestions,
+        resolvedQuestions,
         useAiHook,
         effectiveText || undefined,
       );
+      const filled = response.suggestions.filter((m) => m.value).length;
+      const savedMin = Math.max(1, Math.round(filled * 0.6));
       setSuggestions(response.suggestions);
       setProviderNote(response.providerNote);
+      setTimeSavedMin(savedMin);
+      setRatingSent(null);
+      setViewMode('ready');
       setFilter('ALL');
+      trackEvent('workpilot_flow_succeeded', { flow: 'form_agent_server', itemCount: filled });
+      const answerPack = response.suggestions
+        .map((s) => `${s.label}${s.entryKey ? ` (${s.entryKey})` : ''}: ${s.value || '—'}`)
+        .join('\n');
+      void saveLocalHistoryEntry({
+        title: 'Form Answer Pack',
+        toolLabel: 'Form Agent',
+        timeSavedMin: savedMin,
+        summary: `${filled} of ${response.suggestions.length} fields matched`,
+        beforeFile: effectiveText
+          ? {
+              name: 'source-text.txt',
+              mimeType: 'text/plain',
+              blob: new Blob([effectiveText], { type: 'text/plain;charset=utf-8' }),
+            }
+          : undefined,
+        afterFile: {
+          name: 'form-answers.txt',
+          mimeType: 'text/plain',
+          blob: new Blob([answerPack], { type: 'text/plain;charset=utf-8' }),
+        },
+      });
     } catch (err) {
+      trackEvent('workpilot_flow_failed', { flow: 'form_agent_server' });
       setError(err instanceof Error ? err.message : 'Could not extract answers from the document.');
     } finally {
       window.clearTimeout(stageTimer);
@@ -436,7 +709,12 @@ export function FormAgentPage({ initialPreset }: FormAgentPageProps) {
     <div className="mx-auto max-w-6xl space-y-6 px-6 py-8">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-[#171717] pb-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Form Agent</h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-3xl font-bold tracking-tight">Form Agent</h1>
+            <span className="font-mono-wp border-2 border-[#171717] bg-[#ffdf38] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider">
+              Beta
+            </span>
+          </div>
           <p className="mt-1 text-sm text-neutral-700">
             Extract facts from your resume or document, review answers, copy in one click, or build a prefilled Google Form link.
           </p>
@@ -444,7 +722,7 @@ export function FormAgentPage({ initialPreset }: FormAgentPageProps) {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={loadSampleResume}
+            onClick={() => loadSampleResume(true)}
             className="font-mono-wp border-2 border-[#171717] bg-[#ceff75] px-2.5 py-1 text-[11px] font-bold hover:bg-[#ffdf38]"
           >
             Try Sample Resume
@@ -458,6 +736,89 @@ export function FormAgentPage({ initialPreset }: FormAgentPageProps) {
           </button>
         </div>
       </div>
+
+      {/* Opt-in Safe Local Details Profile (100% browser localStorage) */}
+      <section className="border-2 border-[#171717] bg-white px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setProfileOpen((p) => !p)}
+              className="text-xs font-bold underline"
+            >
+              {profileOpen ? 'Hide Saved Details' : 'Save My Details Locally (Optional)'}
+            </button>
+            <span className="font-mono-wp border border-[#171717] bg-[#ceff75] px-1.5 py-0.5 text-[10px] font-bold">
+              Stored locally in your browser · Never saved on our server
+            </span>
+          </div>
+          {Object.values(profile).some((v) => v.trim()) && (
+            <button
+              type="button"
+              onClick={handleUseProfile}
+              className="font-mono-wp border-2 border-[#171717] bg-[#ffdf38] px-2.5 py-1 text-[10px] font-bold hover:bg-[#ceff75]"
+            >
+              Use Saved Details
+            </button>
+          )}
+        </div>
+        {profileOpen && (
+          <div className="mt-3 space-y-3 border-t border-neutral-300 pt-3">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+              {(
+                [
+                  ['fullName', 'Full Name'],
+                  ['rollNo', 'Reg / Roll No'],
+                  ['phone', 'Mobile'],
+                  ['email', 'Mail ID'],
+                  ['college', 'College'],
+                  ['degree', 'Degree / Branch'],
+                  ['gradYear', 'Grad Year'],
+                  ['cgpa', 'CGPA'],
+                  ['github', 'GitHub URL'],
+                  ['linkedin', 'LinkedIn URL'],
+                ] as [keyof SavedProfile, string][]
+              ).map(([key, label]) => (
+                <input
+                  key={key}
+                  type="text"
+                  value={profile[key]}
+                  onChange={(e) => setProfile((prev) => ({ ...prev, [key]: e.target.value }))}
+                  placeholder={label}
+                  aria-label={label}
+                  className="border border-[#171717] bg-[#fffdf5] px-2.5 py-1.5 text-xs"
+                />
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleSaveProfileLocally}
+                className="font-mono-wp border-2 border-[#171717] bg-[#ceff75] px-3 py-1 text-[11px] font-bold"
+              >
+                Save My Details Locally
+              </button>
+              <button
+                type="button"
+                onClick={handleUseProfile}
+                className="font-mono-wp border-2 border-[#171717] bg-[#ffdf38] px-3 py-1 text-[11px] font-bold"
+              >
+                Use Saved Details
+              </button>
+              <button
+                type="button"
+                onClick={handleClearProfile}
+                className="font-mono-wp border-2 border-[#171717] bg-white px-3 py-1 text-[11px] font-bold hover:bg-[#ff8d63]"
+              >
+                Clear Saved Details
+              </button>
+              {profileNotice && (
+                <span className="font-mono-wp text-[11px] text-neutral-600">{profileNotice}</span>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Step 1: Source Document */}
@@ -507,9 +868,14 @@ export function FormAgentPage({ initialPreset }: FormAgentPageProps) {
           ) : (
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono-wp text-[11px] text-neutral-600">
-                  {sourceText.length.toLocaleString()} / 120,000 chars
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono-wp border border-[#171717] bg-[#ceff75] px-1.5 py-0.5 text-[10px] font-bold">
+                    Nothing uploaded
+                  </span>
+                  <span className="font-mono-wp text-[11px] text-neutral-600">
+                    {sourceText.length.toLocaleString()} / 120,000 chars
+                  </span>
+                </div>
                 {sourceText && (
                   <button
                     type="button"
@@ -588,17 +954,68 @@ export function FormAgentPage({ initialPreset }: FormAgentPageProps) {
           ) : (
             <div className="space-y-3">
               <p className="text-xs text-neutral-700">
-                In Google Forms click <strong>⋮ → Get pre-filled link</strong>, fill dummy values so you can recognize each field, and paste the link here.
+                Paste a <strong>regular public Google Form link</strong> (<code>.../viewform</code>)
+                or a <strong>pre-filled link</strong> containing <code>entry.&lt;id&gt;</code>.
               </p>
               <textarea
                 rows={4}
                 value={prefillTemplateUrl}
-                onChange={(e) => setPrefillTemplateUrl(e.target.value)}
-                placeholder="https://docs.google.com/forms/d/e/.../viewform?usp=pp_url&entry.123456=Full+Name&entry.789012=Email"
-                aria-label="Google Forms prefill template URL"
+                onChange={(e) => {
+                  setPrefillTemplateUrl(e.target.value);
+                  setPublicFormError(null);
+                  setPublicFormFields([]);
+                  setPublicFormTitle('');
+                }}
+                placeholder="https://docs.google.com/forms/d/e/.../viewform"
+                aria-label="Google Forms URL"
                 className="font-mono-wp w-full border-2 border-[#171717] bg-white p-3 text-xs focus:outline-none focus:ring-2 focus:ring-[#171717]"
               />
-              {prefillTemplateUrl.trim() && parsedUrl && (
+
+              {looksLikeRegularViewForm && (
+                <button
+                  type="button"
+                  disabled={loadingPublicForm}
+                  onClick={() => void handleParsePublicForm()}
+                  className="font-mono-wp border-2 border-[#171717] bg-[#c4adff] px-3 py-1.5 text-xs font-bold hover:bg-[#ffdf38] disabled:opacity-60"
+                >
+                  {loadingPublicForm ? 'Reading form…' : 'Load Questions from Form Link'}
+                </button>
+              )}
+
+              {publicFormError && (
+                <div className="space-y-2 border-2 border-[#171717] bg-[#ff8d63] p-3 text-xs font-bold">
+                  <p>{publicFormError}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInputMode('questions');
+                      setPublicFormError(null);
+                    }}
+                    className="font-mono-wp border border-[#171717] bg-white px-2.5 py-1 text-[10px] font-bold uppercase"
+                  >
+                    Switch to Paste Questions
+                  </button>
+                </div>
+              )}
+
+              {publicFormFields.length > 0 && (
+                <div className="space-y-1.5 border-2 border-[#171717] bg-[#ceff75]/55 p-3 text-xs">
+                  <p className="font-bold">
+                    Loaded {publicFormFields.length} question{publicFormFields.length === 1 ? '' : 's'}
+                    {publicFormTitle ? ` from "${publicFormTitle}"` : ''}
+                  </p>
+                  <ul className="font-mono-wp max-h-32 space-y-1 overflow-y-auto text-[11px]">
+                    {publicFormFields.map((f) => (
+                      <li key={f.id} className="truncate">
+                        <strong>{f.label}{f.required ? ' *' : ''}</strong>{' '}
+                        <span className="text-neutral-600">({f.type})</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {!looksLikeRegularViewForm && prefillTemplateUrl.trim() && parsedUrl && (
                 parsedUrl.valid ? (
                   <div className="space-y-1.5 border-2 border-[#171717] bg-[#ceff75]/55 p-3 text-xs">
                     <p className="font-bold">
@@ -614,8 +1031,15 @@ export function FormAgentPage({ initialPreset }: FormAgentPageProps) {
                     </ul>
                   </div>
                 ) : (
-                  <div className="border-2 border-[#171717] bg-[#ff8d63] p-2.5 text-xs font-bold">
-                    {parsedUrl.error}
+                  <div className="space-y-2 border-2 border-[#171717] bg-[#ff8d63] p-2.5 text-xs font-bold">
+                    <p>{parsedUrl.error}</p>
+                    <button
+                      type="button"
+                      onClick={() => setInputMode('questions')}
+                      className="font-mono-wp border border-[#171717] bg-white px-2.5 py-1 text-[10px] font-bold uppercase"
+                    >
+                      Switch to Paste Questions
+                    </button>
                   </div>
                 )
               )}
@@ -679,9 +1103,37 @@ export function FormAgentPage({ initialPreset }: FormAgentPageProps) {
               <span className="font-mono-wp border-2 border-[#171717] bg-[#ff8d63] px-2 py-0.5 text-[10px] font-bold">
                 {counts.missing} Missing
               </span>
+              {timeSavedMin > 0 && (
+                <span className="font-mono-wp border-2 border-[#171717] bg-[#c4adff] px-2 py-0.5 text-[10px] font-bold">
+                  ~{timeSavedMin} min saved
+                </span>
+              )}
             </div>
 
-            <div className="inline-flex border-2 border-[#171717] bg-white">
+            <div className="flex flex-wrap items-center gap-2">
+              {sourceText.trim() && (
+                <div className="inline-flex border-2 border-[#171717] bg-white">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('ready')}
+                    className={`px-2 py-1 text-[11px] font-bold ${
+                      viewMode === 'ready' ? 'bg-[#ceff75]' : 'hover:bg-neutral-100'
+                    }`}
+                  >
+                    Ready
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('raw')}
+                    className={`border-l-2 border-[#171717] px-2 py-1 text-[11px] font-bold ${
+                      viewMode === 'raw' ? 'bg-[#ffdf38]' : 'hover:bg-neutral-100'
+                    }`}
+                  >
+                    Raw
+                  </button>
+                </div>
+              )}
+              <div className="inline-flex border-2 border-[#171717] bg-white">
               {(['ALL', 'LOW', 'MISSING'] as ReviewFilter[]).map((key, idx) => (
                 <button
                   key={key}
@@ -694,6 +1146,7 @@ export function FormAgentPage({ initialPreset }: FormAgentPageProps) {
                   {key === 'ALL' ? 'All' : key === 'LOW' ? 'Low Confidence' : 'Missing'}
                 </button>
               ))}
+              </div>
             </div>
           </div>
 
@@ -701,6 +1154,11 @@ export function FormAgentPage({ initialPreset }: FormAgentPageProps) {
             <p className="font-mono-wp text-[11px] text-neutral-600">{providerNote}</p>
           )}
 
+          {viewMode === 'raw' && sourceText.trim() ? (
+            <pre className="font-mono-wp max-h-72 overflow-auto whitespace-pre-wrap border-2 border-[#171717] bg-white p-3 text-xs leading-relaxed">
+              {sourceText}
+            </pre>
+          ) : (
           <div className="space-y-2.5">
             {visibleSuggestions.length === 0 ? (
               <p className="py-4 text-center text-sm text-neutral-600">
@@ -774,9 +1232,22 @@ export function FormAgentPage({ initialPreset }: FormAgentPageProps) {
               })
             )}
           </div>
+          )}
 
           {/* Export Actions */}
           <div className="flex flex-wrap items-center gap-2 border-t-2 border-[#171717] pt-4">
+            <button
+              type="button"
+              onClick={() => {
+                const md = suggestions
+                  .map((s) => `- **${s.label}:** ${s.value || '—'}`)
+                  .join('\n') + '\n\n_Made with WorkPilot_';
+                void copyText(md, 'all-md');
+              }}
+              className="wp-btn wp-btn-secondary text-xs"
+            >
+              {copiedKey === 'all-md' ? 'Copied MD!' : 'Copy Markdown'}
+            </button>
             <button
               type="button"
               onClick={() => void copyText(formatAsTsv(), 'all-tsv')}
@@ -827,6 +1298,35 @@ export function FormAgentPage({ initialPreset }: FormAgentPageProps) {
             >
               {sendingDrop ? 'Creating code…' : 'Send to Quick Drop'}
             </button>
+            <div className="ml-auto flex items-center gap-1.5">
+              <span className="font-mono-wp text-[10px] text-neutral-500">Helpful?</span>
+              <button
+                type="button"
+                disabled={ratingSent !== null}
+                aria-label="Thumbs up"
+                onClick={() => {
+                  setRatingSent('up');
+                  trackEvent('feedback_submitted', { rating: 5, source: 'form_agent_thumb' });
+                  void submitFeedback({ rating: 5, message: '[Form Agent] Helpful output', pageUrl: '/?tab=forms' }).catch(() => {});
+                }}
+                className={`border-2 border-[#171717] px-2 py-1 text-xs font-bold ${ratingSent === 'up' ? 'bg-[#ceff75]' : 'bg-white hover:bg-[#ceff75]'}`}
+              >
+                👍
+              </button>
+              <button
+                type="button"
+                disabled={ratingSent !== null}
+                aria-label="Report wrong output"
+                onClick={() => {
+                  setRatingSent('down');
+                  trackEvent('feedback_submitted', { rating: 2, source: 'form_agent_thumb' });
+                  void submitFeedback({ rating: 2, message: '[Form Agent] Wrong or missing output', pageUrl: '/?tab=forms' }).catch(() => {});
+                }}
+                className={`border-2 border-[#171717] px-2 py-1 text-xs font-bold ${ratingSent === 'down' ? 'bg-[#ff8d63]' : 'bg-white hover:bg-[#ff8d63]'}`}
+              >
+                👎
+              </button>
+            </div>
           </div>
 
           {dropError && (

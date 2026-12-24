@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { warmUpApi, type ApiHealthState } from './api/client';
 import { CommandPalette, type PaletteTab } from './components/CommandPalette';
 import { FeedbackModal } from './components/FeedbackModal';
+import { PrivacyModal } from './components/PrivacyModal';
 
 const FormAgentPage = lazy(() => import('./pages/FormAgentPage').then((m) => ({ default: m.FormAgentPage })));
 const HistoryPage = lazy(() => import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage })));
@@ -33,17 +34,18 @@ function readInitialTheme(): ThemeMode {
   return 'light';
 }
 
-function readInitialRoute(): { tab: PaletteTab; dropCode: string; formPreset?: string } {
+function readInitialRoute(): { tab: PaletteTab; dropCode: string; formPreset?: string; demoResume?: boolean } {
   const params = new URLSearchParams(window.location.search);
   const rawTab = params.get('tab')?.toLowerCase();
   const rawTool = params.get('tool')?.toLowerCase();
   const preset = params.get('preset')?.toLowerCase() ?? undefined;
+  const demo = params.get('demo')?.toLowerCase();
   const code = params.get('code')?.trim().toUpperCase() ?? '';
   if (rawTab === 'drop' || rawTool === 'drop' || code) return { tab: 'drop', dropCode: code };
   if (rawTab === 'studio' || rawTool === 'studio') return { tab: 'studio', dropCode: '' };
   if (rawTab === 'toolkit' || rawTool === 'toolkit' || rawTool === 'tools') return { tab: 'toolkit', dropCode: '' };
-  if (rawTab === 'forms' || rawTool === 'form-agent' || rawTool === 'forms' || preset) {
-    return { tab: 'forms', dropCode: '', formPreset: preset };
+  if (rawTab === 'forms' || rawTool === 'form-agent' || rawTool === 'forms' || preset || demo === 'resume') {
+    return { tab: 'forms', dropCode: '', formPreset: preset, demoResume: demo === 'resume' };
   }
   if (rawTab === 'history' || rawTool === 'history') return { tab: 'history', dropCode: '' };
   return { tab: 'workspace', dropCode: '' };
@@ -57,6 +59,7 @@ export default function App() {
   const [initialPrompt, setInitialPrompt] = useState<string | undefined>(undefined);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [workspaceRefreshKey, setWorkspaceRefreshKey] = useState(0);
   const [apiState, setApiState] = useState<ApiHealthState>('warming');
   const [theme, setTheme] = useState<ThemeMode>(readInitialTheme);
@@ -182,6 +185,7 @@ export default function App() {
             <WorkspacePage
               key={workspaceRefreshKey}
               initialPrompt={initialPrompt}
+              onNavigate={(next) => setTab(next)}
               onOpenToolkit={(toolName) => {
                 if (toolName) setInitialTool(toolName);
                 setTab('toolkit');
@@ -189,7 +193,7 @@ export default function App() {
             />
           )}
           {tab === 'toolkit' && <ToolkitPage initialToolName={initialTool} />}
-          {tab === 'forms' && <FormAgentPage initialPreset={initial.formPreset} />}
+          {tab === 'forms' && <FormAgentPage initialPreset={initial.formPreset} autoDemo={initial.demoResume} />}
           {tab === 'drop' && (
             <ProtectedTextPage
               initialCode={dropCode || undefined}
@@ -213,6 +217,13 @@ export default function App() {
               className="border border-[#171717] bg-white px-2.5 py-1 text-[11px] font-bold text-[#171717] hover:bg-[#ffdf38]"
             >
               Suggestions / Comment
+            </button>
+            <button
+              type="button"
+              onClick={() => setPrivacyOpen(true)}
+              className="underline hover:text-[#171717]"
+            >
+              Privacy
             </button>
           </div>
           <span className="inline-flex items-center gap-1.5 text-[11px] text-neutral-500">
@@ -283,6 +294,7 @@ export default function App() {
       </button>
 
       <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
+      <PrivacyModal open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
 
       <CommandPalette
         open={paletteOpen}

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { promoteArtifact } from '../api/artifacts';
-import { ApiError } from '../api/client';
+import { API_BASE_URL, ApiError, getWorkspaceId } from '../api/client';
 import { analyzeFiles, deleteFile, listFiles, uploadFiles } from '../api/files';
 import { listTools } from '../api/tools';
 import {
@@ -15,6 +15,7 @@ import {
 import { DropZone } from '../components/DropZone';
 import { ExecutionTracker } from '../components/ExecutionTracker';
 import { WorkflowPreview } from '../components/WorkflowPreview';
+import type { PaletteTab } from '../components/CommandPalette';
 import type {
   ArtifactDto,
   ExecutionStatusResponse,
@@ -22,6 +23,8 @@ import type {
   ToolDescriptor,
   UploadedFileDto,
 } from '../types';
+import { trackEvent } from '../utils/analytics';
+import { saveLocalHistoryEntry } from '../utils/localHistory';
 
 const EXAMPLES = [
   'Convert & merge all into one PDF',
@@ -38,6 +41,7 @@ const QUICK_RANK: string[] = [
 
 interface WorkspacePageProps {
   initialPrompt?: string;
+  onNavigate?: (tab: PaletteTab) => void;
   onOpenToolkit?: (toolName?: string) => void;
 }
 
@@ -45,7 +49,7 @@ const PDF_CONVERTIBLE_EXTS = new Set([
   'pdf', 'docx', 'doc', 'xlsx', 'xls', 'pptx', 'ppt', 'csv', 'tsv', 'png', 'jpg', 'jpeg', 'webp', 'txt', 'md',
 ]);
 
-export function WorkspacePage({ initialPrompt, onOpenToolkit }: WorkspacePageProps) {
+export function WorkspacePage({ initialPrompt, onNavigate, onOpenToolkit }: WorkspacePageProps) {
   const [files, setFiles] = useState<UploadedFileDto[]>([]);
   const [tools, setTools] = useState<ToolDescriptor[]>([]);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -63,6 +67,9 @@ export function WorkspacePage({ initialPrompt, onOpenToolkit }: WorkspacePagePro
   const [resuming, setResuming] = useState(false);
   const [advisories, setAdvisories] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const rawFilesRef = useRef<Map<number, File>>(new Map());
+  const savedExecIdsRef = useRef<Set<number>>(new Set());
+  const lastRunBeforeFileRef = useRef<File | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -153,6 +160,50 @@ export function WorkspacePage({ initialPrompt, onOpenToolkit }: WorkspacePagePro
     };
   }, [selectedIds]);
 
+  // Persist completed run's BEFORE (original) & AFTER (processed) blobs locally in IndexedDB
+  useEffect(() => {
+    if (!execution || !execution.executionId) return;
+    const execId = execution.executionId;
+    if (savedExecIdsRef.current.has(execId)) return;
+
+    if (execution.status === 'FAILED') {
+      savedExecIdsRef.current.add(execId);
+      trackEvent('workpilot_flow_failed', { flow: 'workspace_dag' });
+      return;
+    }
+    if (execution.status !== 'COMPLETED' || execution.artifacts.length === 0) return;
+
+    savedExecIdsRef.current.add(execId);
+    trackEvent('workpilot_flow_succeeded', {
+      flow: 'workspace_dag',
+      itemCount: execution.artifacts.length,
+    });
+
+    const firstArt = execution.artifacts[0];
+    const beforeRaw = lastRunBeforeFileRef.current;
+    void fetch(`${API_BASE_URL}/api/artifacts/${firstArt.id}/download`, {
+      headers: { 'X-Workspace-Id': getWorkspaceId() },
+    })
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((afterBlob) => {
+        if (!afterBlob && !beforeRaw) return;
+        return saveLocalHistoryEntry({
+          id: `ws-exec-${execId}`,
+          title: execution.title,
+          toolLabel: `${execution.steps.length} step${execution.steps.length === 1 ? '' : 's'}`,
+          timeSavedMin: Math.max(2, execution.steps.length * 2),
+          summary: firstArt.fileName,
+          beforeFile: beforeRaw
+            ? { name: beforeRaw.name, mimeType: beforeRaw.type || 'application/octet-stream', blob: beforeRaw }
+            : undefined,
+          afterFile: afterBlob
+            ? { name: firstArt.fileName, mimeType: firstArt.mimeType, blob: afterBlob }
+            : undefined,
+        });
+      })
+      .catch(() => {});
+  }, [execution]);
+
   // Preserve exact visual UI order when sending IDs to the planner/merge tool
   const orderedSelectedFiles = useMemo(
     () => files.filter((f) => selectedIds.includes(f.id)),
@@ -200,6 +251,11 @@ export function WorkspacePage({ initialPrompt, onOpenToolkit }: WorkspacePagePro
     setUploading(true);
     try {
       const uploaded = await uploadFiles(selected);
+      uploaded.forEach((dto, idx) => {
+        if (selected[idx]) {
+          rawFilesRef.current.set(dto.id, selected[idx]);
+        }
+      });
       setFiles((prev) => [...prev, ...uploaded]);
       setSelectedIds((prev) => [...prev, ...uploaded.map((f) => f.id)]);
       setPlanned(null);
@@ -267,10 +323,13 @@ export function WorkspacePage({ initialPrompt, onOpenToolkit }: WorkspacePagePro
     setError(null);
     setPlanned(null);
     setRunningQuick(tool.name);
+    lastRunBeforeFileRef.current = matchingIds.length > 0 ? (rawFilesRef.current.get(matchingIds[0]) ?? null) : null;
+    trackEvent('workpilot_flow_started', { flow: 'workspace_quick_tool' });
     try {
       const res = await runManualTool(tool.name, matchingIds, {});
       setExecution(res);
     } catch (err) {
+      trackEvent('workpilot_flow_failed', { flow: 'workspace_quick_tool' });
       setError(err instanceof ApiError ? err.message : `Failed to run ${tool.label}.`);
     } finally {
       setRunningQuick(null);
@@ -281,11 +340,16 @@ export function WorkspacePage({ initialPrompt, onOpenToolkit }: WorkspacePagePro
     if (!planned) return;
     setError(null);
     setExecuting(true);
+    lastRunBeforeFileRef.current = orderedSelectedIds.length > 0
+      ? (rawFilesRef.current.get(orderedSelectedIds[0]) ?? null)
+      : null;
+    trackEvent('workpilot_flow_started', { flow: 'workspace_dag' });
     try {
       const res = await executeWorkflow(planned.workflowId);
       setExecution(res);
       setPlanned(null);
     } catch (err) {
+      trackEvent('workpilot_flow_failed', { flow: 'workspace_dag' });
       setError(err instanceof ApiError ? err.message : 'Failed to execute workflow.');
     } finally {
       setExecuting(false);
@@ -541,31 +605,176 @@ export function WorkspacePage({ initialPrompt, onOpenToolkit }: WorkspacePagePro
         )}
 
         {!planned && !execution && (
-          <div className="grid gap-5 md:grid-cols-3">
-            <div className="wp-card bg-[#c4adff] p-5">
-              <p className="font-mono-wp text-xs font-bold uppercase">Merge &amp; Compress</p>
-              <h3 className="mt-2 text-lg font-bold">Ready for any upload portal</h3>
-              <p className="mt-1.5 text-sm leading-relaxed">
-                Combine Word, Excel, PPT, photos, and PDFs into one file—and shrink it to fit
-                200 KB, 500 KB, or 2 MB submission limits.
-              </p>
+          <div className="space-y-10">
+            {/* 3 Core Use Cases */}
+            <div className="grid gap-5 md:grid-cols-3">
+              <div className="wp-card bg-[#c4adff] p-5">
+                <p className="font-mono-wp text-xs font-bold uppercase">Merge &amp; Compress</p>
+                <h3 className="mt-2 text-lg font-bold">Ready for any upload portal</h3>
+                <p className="mt-1.5 text-sm leading-relaxed">
+                  Combine Word, Excel, PPT, photos, and PDFs into one file—and shrink it to fit
+                  200 KB, 500 KB, or 2 MB submission limits.
+                </p>
+              </div>
+              <div className="wp-card bg-[#ceff75] p-5">
+                <p className="font-mono-wp text-xs font-bold uppercase">Edit, Sign &amp; Fill</p>
+                <h3 className="mt-2 text-lg font-bold">Handle paperwork in one place</h3>
+                <p className="mt-1.5 text-sm leading-relaxed">
+                  Reorder or delete PDF pages, extract a clean signature from a photo, edit Word/PDF
+                  text, and auto-fill forms from your resume.
+                </p>
+              </div>
+              <div className="wp-card bg-[#ff8d63] p-5">
+                <p className="font-mono-wp text-xs font-bold uppercase">Share Anywhere</p>
+                <h3 className="mt-2 text-lg font-bold">Move files across devices fast</h3>
+                <p className="mt-1.5 text-sm leading-relaxed">
+                  Generate a short code to send text or small files between your phone and lab PC—no
+                  login, with optional password and auto-delete.
+                </p>
+              </div>
             </div>
-            <div className="wp-card bg-[#ceff75] p-5">
-              <p className="font-mono-wp text-xs font-bold uppercase">Edit, Sign &amp; Fill</p>
-              <h3 className="mt-2 text-lg font-bold">Handle paperwork in one place</h3>
-              <p className="mt-1.5 text-sm leading-relaxed">
-                Reorder or delete PDF pages, extract a clean signature from a photo, edit Word/PDF
-                text, and auto-fill forms from your resume.
-              </p>
-            </div>
-            <div className="wp-card bg-[#ff8d63] p-5">
-              <p className="font-mono-wp text-xs font-bold uppercase">Share Anywhere</p>
-              <h3 className="mt-2 text-lg font-bold">Move files across devices fast</h3>
-              <p className="mt-1.5 text-sm leading-relaxed">
-                Generate a short code to send text or small files between your phone and lab PC—no
-                login, with optional password and auto-delete.
-              </p>
-            </div>
+
+            {/* Clean Guide to Every Section */}
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h2 className="text-xl font-bold tracking-tight">Explore every section</h2>
+                  <p className="mt-0.5 text-sm text-neutral-600">
+                    Jump straight to the tool that fits your task.
+                  </p>
+                </div>
+                <span className="font-mono-wp text-[11px] text-neutral-500">
+                  Press ⌘K anytime to search
+                </span>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {[
+                  {
+                    id: 'studio' as PaletteTab,
+                    title: 'Studio',
+                    desc: 'Drag PDF pages to reorder, zoom, crop images, extract crisp signatures, or edit Word & PDF text.',
+                  },
+                  {
+                    id: 'toolkit' as PaletteTab,
+                    title: 'Tools',
+                    desc: 'Direct access to 70+ everyday tools—PDF, images, Excel/CSV, ZIP, QR, OCR, GIF maker, and more.',
+                  },
+                  {
+                    id: 'forms' as PaletteTab,
+                    title: 'Form Agent',
+                    desc: 'Paste your resume or upload a doc to auto-match answers, copy in 1 click, or build prefilled Google Form links.',
+                  },
+                  {
+                    id: 'drop' as PaletteTab,
+                    title: 'Quick Drop',
+                    desc: 'Share text or small files (≤ 5 MB) using a short code with optional AES-256 password and burn-after-read.',
+                  },
+                  {
+                    id: 'history' as PaletteTab,
+                    title: 'History',
+                    desc: 'Re-download both your original (before) and finished (after) files—saved directly in your browser.',
+                  },
+                  {
+                    id: 'workspace' as PaletteTab,
+                    title: 'Workspace',
+                    desc: 'Drop mixed files above and describe the outcome in plain English—multi-step jobs run in one go.',
+                  },
+                ].map((section) => (
+                  <button
+                    key={section.id}
+                    type="button"
+                    onClick={() => {
+                      if (onNavigate) onNavigate(section.id);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="wp-card-sm flex h-full flex-col justify-between p-4 text-left transition hover:-translate-y-0.5 hover:bg-[#fffdf5]"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold">{section.title}</span>
+                        <span aria-hidden="true" className="font-mono-wp text-xs text-neutral-500">
+                          →
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
+                        {section.desc}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* How It Works + What Makes WorkPilot Different */}
+            <section className="grid gap-5 lg:grid-cols-2">
+              <div className="wp-card-sm space-y-3 p-5">
+                <h2 className="text-base font-bold">How it works</h2>
+                <ol className="space-y-2.5 text-sm">
+                  <li className="flex items-start gap-3">
+                    <span className="font-mono-wp mt-0.5 grid h-6 w-6 shrink-0 place-items-center border-2 border-[#171717] bg-[#ffdf38] text-xs font-bold">
+                      1
+                    </span>
+                    <span className="text-neutral-700">
+                      <strong className="text-[#171717]">Add your files</strong> by dragging,
+                      pasting (<kbd className="font-mono-wp text-[11px]">Ctrl+V</kbd>), or trying
+                      a one-click sample.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <span className="font-mono-wp mt-0.5 grid h-6 w-6 shrink-0 place-items-center border-2 border-[#171717] bg-[#c4adff] text-xs font-bold">
+                      2
+                    </span>
+                    <span className="text-neutral-700">
+                      <strong className="text-[#171717]">Describe the result</strong> or open a
+                      specific tool—WorkPilot plans the exact order and checks every output.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <span className="font-mono-wp mt-0.5 grid h-6 w-6 shrink-0 place-items-center border-2 border-[#171717] bg-[#ceff75] text-xs font-bold">
+                      3
+                    </span>
+                    <span className="text-neutral-700">
+                      <strong className="text-[#171717]">Download or share</strong> via a quick
+                      code, and grab before/after copies anytime from History.
+                    </span>
+                  </li>
+                </ol>
+              </div>
+
+              <div className="wp-card-sm space-y-3 p-5">
+                <h2 className="text-base font-bold">Why people choose WorkPilot</h2>
+                <ul className="grid gap-2.5 text-xs leading-relaxed sm:grid-cols-2">
+                  <li className="border border-neutral-300 bg-[#fffdf5] p-3">
+                    <strong className="block text-sm">No account wall</strong>
+                    <span className="text-neutral-600">
+                      Zero login, zero signup, zero watermarks. Open and finish your task in seconds.
+                    </span>
+                  </li>
+                  <li className="border border-neutral-300 bg-[#fffdf5] p-3">
+                    <strong className="block text-sm">Privacy first</strong>
+                    <span className="text-neutral-600">
+                      Many tools run right inside your browser; Quick Drop supports AES-256
+                      passphrase encryption and burn-after-read.
+                    </span>
+                  </li>
+                  <li className="border border-neutral-300 bg-[#fffdf5] p-3">
+                    <strong className="block text-sm">Multi-step in one click</strong>
+                    <span className="text-neutral-600">
+                      Mix Word, Excel, images, and PDFs without bouncing between five separate
+                      websites.
+                    </span>
+                  </li>
+                  <li className="border border-neutral-300 bg-[#fffdf5] p-3">
+                    <strong className="block text-sm">Safe on-device history</strong>
+                    <span className="text-neutral-600">
+                      Before &amp; after files stay in your own browser storage—never kept on our
+                      servers.
+                    </span>
+                  </li>
+                </ul>
+              </div>
+            </section>
           </div>
         )}
       </div>

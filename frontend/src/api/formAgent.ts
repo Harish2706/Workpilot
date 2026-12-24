@@ -47,6 +47,28 @@ export function extractFormFacts(
   });
 }
 
+export interface PublicFormField {
+  id: string;
+  label: string;
+  type: string;
+  required: boolean;
+  options: string[];
+  entryKey: string | null;
+  isCheckbox: boolean;
+}
+
+export interface ParsedPublicFormResponse {
+  title: string;
+  fields: PublicFormField[];
+}
+
+export function parsePublicGoogleForm(url: string): Promise<ParsedPublicFormResponse> {
+  return apiRequest<ParsedPublicFormResponse>('/api/forms/parse-public', {
+    method: 'POST',
+    body: JSON.stringify({ url }),
+  });
+}
+
 export function matchFormQuestions(
   fileIds: number[],
   questions: FormQuestionInput[],

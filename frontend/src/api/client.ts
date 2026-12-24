@@ -54,6 +54,15 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const controller = new AbortController();
+    const externalSignal = init?.signal;
+    const onExternalAbort = () => controller.abort();
+    if (externalSignal) {
+      if (externalSignal.aborted) {
+        controller.abort();
+      } else {
+        externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+      }
+    }
     const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     const isFormData = init?.body instanceof FormData;
 
@@ -70,7 +79,8 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
       });
 
       if (!response.ok) {
-        if (canRetry && attempt < maxAttempts && (response.status === 502 || response.status === 503)) {
+        const transient = response.status === 429 || response.status === 502 || response.status === 503 || response.status === 504;
+        if (canRetry && attempt < maxAttempts && transient) {
           await new Promise((r) => window.setTimeout(r, 1200));
           continue;
         }
@@ -110,6 +120,9 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
       );
     } finally {
       window.clearTimeout(timeoutId);
+      if (externalSignal) {
+        externalSignal.removeEventListener('abort', onExternalAbort);
+      }
     }
   }
 

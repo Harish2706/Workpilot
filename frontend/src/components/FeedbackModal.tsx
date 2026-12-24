@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { submitFeedback } from '../api/feedback';
+import { trackEvent } from '../utils/analytics';
 
 interface FeedbackModalProps {
   open: boolean;
@@ -54,6 +55,7 @@ export function FeedbackModal({ open, onClose }: FeedbackModalProps) {
         pageUrl: `${window.location.pathname}${window.location.search}`,
         website,
       });
+      trackEvent('feedback_submitted', { rating: rating ?? 0, source: 'modal' });
       setSubmitted(true);
       setMessage('');
       setRating(null);
