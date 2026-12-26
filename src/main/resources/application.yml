@@ -77,3 +77,6 @@ app:
     max-per-10min: ${APP_FEEDBACK_MAX_PER_10MIN:5}
   admin:
     key: ${APP_ADMIN_KEY:}
+    analytics-key: ${ADMIN_ANALYTICS_KEY:}
+  analytics:
+    salt: ${APP_ANALYTICS_SALT:}

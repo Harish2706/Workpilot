@@ -3,7 +3,9 @@ import { warmUpApi, type ApiHealthState } from './api/client';
 import { CommandPalette, type PaletteTab } from './components/CommandPalette';
 import { FeedbackModal } from './components/FeedbackModal';
 import { PrivacyModal } from './components/PrivacyModal';
+import { trackSelfPageview } from './utils/selfAnalytics';
 
+const AdminStatsPage = lazy(() => import('./pages/AdminStatsPage').then((m) => ({ default: m.AdminStatsPage })));
 const FormAgentPage = lazy(() => import('./pages/FormAgentPage').then((m) => ({ default: m.FormAgentPage })));
 const HistoryPage = lazy(() => import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage })));
 const ProtectedTextPage = lazy(() => import('./pages/ProtectedTextPage').then((m) => ({ default: m.ProtectedTextPage })));
@@ -52,6 +54,7 @@ function readInitialRoute(): { tab: PaletteTab; dropCode: string; formPreset?: s
 }
 
 export default function App() {
+  const isOpsStatsRoute = window.location.pathname === '/wp-ops-stats';
   const initial = readInitialRoute();
   const [tab, setTab] = useState<PaletteTab>(initial.tab);
   const [dropCode, setDropCode] = useState<string>(initial.dropCode);
@@ -86,6 +89,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (isOpsStatsRoute) return;
+    const routePath = tab === 'workspace' ? '/' : `/${tab}`;
+    trackSelfPageview(routePath);
+  }, [tab, isOpsStatsRoute]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -95,6 +104,22 @@ export default function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  if (isOpsStatsRoute) {
+    return (
+      <div className="min-h-screen">
+        <Suspense
+          fallback={
+            <div className="font-mono-wp mx-auto max-w-4xl px-6 py-12 text-xs font-bold uppercase text-neutral-600">
+              Loading stats…
+            </div>
+          }
+        >
+          <AdminStatsPage />
+        </Suspense>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col">
