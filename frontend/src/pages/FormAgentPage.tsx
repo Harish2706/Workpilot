@@ -165,9 +165,16 @@ Technical Skills: Java, Spring Boot, React, TypeScript, PostgreSQL`;
 interface FormAgentPageProps {
   initialPreset?: string;
   autoDemo?: boolean;
+  initialFormUrl?: string;
+  onInitialUrlConsumed?: () => void;
 }
 
-export function FormAgentPage({ initialPreset, autoDemo }: FormAgentPageProps) {
+export function FormAgentPage({
+  initialPreset,
+  autoDemo,
+  initialFormUrl,
+  onInitialUrlConsumed,
+}: FormAgentPageProps) {
   const [sourceMode, setSourceMode] = useState<SourceMode>('upload');
   const [sourceText, setSourceText] = useState('');
   const [files, setFiles] = useState<UploadedFileDto[]>([]);
@@ -181,7 +188,7 @@ export function FormAgentPage({ initialPreset, autoDemo }: FormAgentPageProps) {
     return (preset ?? PRESETS[0]).questions.join('\n');
   });
   const [prefillTemplateUrl, setPrefillTemplateUrl] = useState('');
-  const [useAiHook, setUseAiHook] = useState(false);
+  const [useAiHook] = useState(false);
   const [draftLoaded, setDraftLoaded] = useState(false);
 
   const [matching, setMatching] = useState(false);
@@ -195,6 +202,8 @@ export function FormAgentPage({ initialPreset, autoDemo }: FormAgentPageProps) {
   const [sendingDrop, setSendingDrop] = useState(false);
   const [dropResult, setDropResult] = useState<CreateDropResponse | null>(null);
   const [dropError, setDropError] = useState<string | null>(null);
+  const [extStatus, setExtStatus] = useState<{ kind: 'ok' | 'info' | 'err'; text: string } | null>(null);
+  const [sendingExt, setSendingExt] = useState(false);
   const [viewMode, setViewMode] = useState<'ready' | 'raw'>('ready');
   const [ratingSent, setRatingSent] = useState<'up' | 'down' | null>(null);
   const [timeSavedMin, setTimeSavedMin] = useState<number>(0);
@@ -302,6 +311,15 @@ export function FormAgentPage({ initialPreset, autoDemo }: FormAgentPageProps) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoDemo]);
+
+  useEffect(() => {
+    if (!initialFormUrl) return;
+    setInputMode('url');
+    setPrefillTemplateUrl(initialFormUrl);
+    setPublicFormError(null);
+    setError(null);
+    onInitialUrlConsumed?.();
+  }, [initialFormUrl, onInitialUrlConsumed]);
 
   useEffect(() => {
     void listFiles()
@@ -705,99 +723,221 @@ export function FormAgentPage({ initialPreset, autoDemo }: FormAgentPageProps) {
     ? `${window.location.origin}/?tab=drop&code=${encodeURIComponent(dropResult.code)}`
     : '';
 
+  function extractGoogleFormId(rawUrl: string): string | null {
+    const trimmed = rawUrl.trim();
+    const m = trimmed.match(/\/forms\/d\/(?:e\/)?([A-Za-z0-9_-]{3,120})/);
+    return m ? m[1] : null;
+  }
+
+  function handleSendToExtension(openAfter = false) {
+    const answers = suggestions
+      .filter((s) => s.value && s.value.trim())
+      .map((s) => ({
+        label: s.label,
+        value: s.value.trim(),
+        entryKey: s.entryKey ?? null,
+      }));
+    if (answers.length === 0) {
+      setExtStatus({ kind: 'err', text: 'Fill or match at least one answer before sending to the extension.' });
+      return;
+    }
+
+    const cleanUrl = prefillTemplateUrl.trim();
+    const formId = extractGoogleFormId(cleanUrl);
+    const bridgePresent = document.documentElement.getAttribute('data-wp-assist-bridge') === '1';
+
+    if (!bridgePresent) {
+      setExtStatus({
+        kind: 'info',
+        text: 'Extension not active on this tab yet: 1) Open chrome://extensions → turn on Developer mode → Load unpacked → select E:\\labslot\\extension (or click Reload ↻). 2) Refresh this page.',
+      });
+      return;
+    }
+
+    if (!formId) {
+      setSendingExt(true);
+      setExtStatus(null);
+      const profilePayload: Record<string, string> = {};
+      for (const a of answers) {
+        const l = a.label.toLowerCase();
+        if (l.includes('email') || l.includes('mail id')) profilePayload.email = a.value;
+        else if (l.includes('phone') || l.includes('mobile')) profilePayload.phone = a.value;
+        else if (l.includes('roll') || l.includes('reg')) profilePayload.rollNo = a.value;
+        else if (l.includes('college') || l.includes('university')) profilePayload.college = a.value;
+        else if (l.includes('degree') || l.includes('branch')) profilePayload.degree = a.value;
+        else if (l.includes('graduation') || l.includes('batch')) profilePayload.gradYear = a.value;
+        else if (l.includes('cgpa') || l.includes('gpa')) profilePayload.cgpa = a.value;
+        else if (l.includes('github')) profilePayload.github = a.value;
+        else if (l.includes('linkedin')) profilePayload.linkedin = a.value;
+        else if (l.includes('skill')) profilePayload.skills = a.value;
+        else if (l.includes('address')) profilePayload.address = a.value;
+        else if (l.includes('name') && !l.includes('college') && !l.includes('referral')) profilePayload.fullName = a.value;
+      }
+
+      let settled = false;
+      const onAck = (event: MessageEvent) => {
+        if (event.source !== window || event.data?.type !== 'WORKPILOT_PROFILE_HANDOFF_ACK') return;
+        settled = true;
+        window.removeEventListener('message', onAck);
+        setSendingExt(false);
+        if (event.data.ok) {
+          setExtStatus({
+            kind: 'ok',
+            text: `Synced ${event.data.fieldCount} profile field(s) to WorkPilot Form Assist!`,
+          });
+        } else {
+          setExtStatus({ kind: 'err', text: event.data.error || 'Extension rejected handoff.' });
+        }
+      };
+      window.addEventListener('message', onAck);
+      window.postMessage(
+        { type: 'WORKPILOT_PROFILE_HANDOFF', userGesture: true, payload: profilePayload },
+        window.location.origin,
+      );
+      window.setTimeout(() => {
+        if (settled) return;
+        window.removeEventListener('message', onAck);
+        setSendingExt(false);
+        setExtStatus({
+          kind: 'info',
+          text: 'No response from extension. Reload it in chrome://extensions and refresh this page.',
+        });
+      }, 900);
+      return;
+    }
+
+    setSendingExt(true);
+    setExtStatus(null);
+    let settled = false;
+    const onAck = (event: MessageEvent) => {
+      if (event.source !== window || event.data?.type !== 'WORKPILOT_FORM_PLAN_ACK') return;
+      settled = true;
+      window.removeEventListener('message', onAck);
+      setSendingExt(false);
+      if (event.data.ok) {
+        setExtStatus({
+          kind: 'ok',
+          text: `Sent ${event.data.answerCount} reviewed answer(s) to Form Assist for this Google Form!`,
+        });
+        if (openAfter && cleanUrl.startsWith('https://docs.google.com/forms/')) {
+          window.open(cleanUrl, '_blank', 'noopener,noreferrer');
+        }
+      } else {
+        setExtStatus({ kind: 'err', text: event.data.error || 'Extension rejected form plan.' });
+      }
+    };
+    window.addEventListener('message', onAck);
+    window.postMessage(
+      {
+        type: 'WORKPILOT_FORM_PLAN_HANDOFF',
+        userGesture: true,
+        payload: {
+          formId,
+          formUrl: cleanUrl.startsWith('https://docs.google.com/forms/') ? cleanUrl : '',
+          title: publicFormTitle || 'Google Form',
+          answers,
+        },
+      },
+      window.location.origin,
+    );
+    window.setTimeout(() => {
+      if (settled) return;
+      window.removeEventListener('message', onAck);
+      setSendingExt(false);
+      setExtStatus({
+        kind: 'info',
+        text: 'No response from extension. Reload it in chrome://extensions and refresh this page.',
+      });
+    }, 900);
+  }
+
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-6 py-8">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-[#171717] pb-4">
         <div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2.5">
             <h1 className="text-3xl font-bold tracking-tight">Form Agent</h1>
-            <span className="font-mono-wp border-2 border-[#171717] bg-[#ffdf38] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider">
+            <span className="font-mono-wp border-2 border-[#171717] bg-[#ffdf38] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
               Beta
             </span>
           </div>
-          <p className="mt-1 text-sm text-neutral-700">
-            Extract facts from your resume or document, review answers, copy in one click, or build a prefilled Google Form link.
+          <p className="mt-1 text-sm text-neutral-600">
+            Match your resume to any Google Form, review answers, and autofill in one click.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setProfileOpen((p) => !p)}
+            className="font-mono-wp border-2 border-[#171717] bg-white px-3 py-1.5 text-[11px] font-bold hover:bg-neutral-100"
+          >
+            {profileOpen ? 'Hide Saved' : 'Saved Details'}
+          </button>
           <button
             type="button"
             onClick={() => loadSampleResume(true)}
-            className="font-mono-wp border-2 border-[#171717] bg-[#ceff75] px-2.5 py-1 text-[11px] font-bold hover:bg-[#ffdf38]"
+            className="font-mono-wp border-2 border-[#171717] bg-white px-3 py-1.5 text-[11px] font-bold hover:bg-[#ceff75]"
           >
-            Try Sample Resume
+            Try Sample
           </button>
-          <button
-            type="button"
-            onClick={clearSavedDraft}
-            className="font-mono-wp border-2 border-[#171717] bg-white px-2.5 py-1 text-[11px] font-bold hover:bg-neutral-100"
-          >
-            Clear Draft
-          </button>
-        </div>
-      </div>
-
-      {/* Opt-in Safe Local Details Profile (100% browser localStorage) */}
-      <section className="border-2 border-[#171717] bg-white px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+          {(sourceText || suggestions.length > 0) && (
             <button
               type="button"
-              onClick={() => setProfileOpen((p) => !p)}
-              className="text-xs font-bold underline"
+              onClick={clearSavedDraft}
+              className="font-mono-wp px-2 py-1.5 text-[11px] font-bold text-neutral-600 underline hover:text-[#171717]"
             >
-              {profileOpen ? 'Hide Saved Details' : 'Save My Details Locally (Optional)'}
-            </button>
-            <span className="font-mono-wp border border-[#171717] bg-[#ceff75] px-1.5 py-0.5 text-[10px] font-bold">
-              Stored locally in your browser · Never saved on our server
-            </span>
-          </div>
-          {Object.values(profile).some((v) => v.trim()) && (
-            <button
-              type="button"
-              onClick={handleUseProfile}
-              className="font-mono-wp border-2 border-[#171717] bg-[#ffdf38] px-2.5 py-1 text-[10px] font-bold hover:bg-[#ceff75]"
-            >
-              Use Saved Details
+              Clear
             </button>
           )}
         </div>
-        {profileOpen && (
-          <div className="mt-3 space-y-3 border-t border-neutral-300 pt-3">
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-              {(
-                [
-                  ['fullName', 'Full Name'],
-                  ['rollNo', 'Reg / Roll No'],
-                  ['phone', 'Mobile'],
-                  ['email', 'Mail ID'],
-                  ['college', 'College'],
-                  ['degree', 'Degree / Branch'],
-                  ['gradYear', 'Grad Year'],
-                  ['cgpa', 'CGPA'],
-                  ['github', 'GitHub URL'],
-                  ['linkedin', 'LinkedIn URL'],
-                ] as [keyof SavedProfile, string][]
-              ).map(([key, label]) => (
-                <input
-                  key={key}
-                  type="text"
-                  value={profile[key]}
-                  onChange={(e) => setProfile((prev) => ({ ...prev, [key]: e.target.value }))}
-                  placeholder={label}
-                  aria-label={label}
-                  className="border border-[#171717] bg-[#fffdf5] px-2.5 py-1.5 text-xs"
-                />
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleSaveProfileLocally}
-                className="font-mono-wp border-2 border-[#171717] bg-[#ceff75] px-3 py-1 text-[11px] font-bold"
-              >
-                Save My Details Locally
-              </button>
+      </div>
+
+      {/* Collapsible Saved Details (stored locally in browser only) */}
+      {profileOpen && (
+        <section className="space-y-3 border-2 border-[#171717] bg-white p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold">Saved Details</h2>
+            <span className="font-mono-wp text-[10px] text-neutral-500">
+              Browser local storage only · never uploaded
+            </span>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+            {(
+              [
+                ['fullName', 'Full Name'],
+                ['rollNo', 'Reg / Roll No'],
+                ['phone', 'Mobile'],
+                ['email', 'Email'],
+                ['college', 'College'],
+                ['degree', 'Degree / Branch'],
+                ['gradYear', 'Grad Year'],
+                ['cgpa', 'CGPA'],
+                ['github', 'GitHub URL'],
+                ['linkedin', 'LinkedIn URL'],
+              ] as [keyof SavedProfile, string][]
+            ).map(([key, label]) => (
+              <input
+                key={key}
+                type="text"
+                value={profile[key]}
+                onChange={(e) => setProfile((prev) => ({ ...prev, [key]: e.target.value }))}
+                placeholder={label}
+                aria-label={label}
+                className="border border-neutral-400 bg-[#fffdf5] px-2.5 py-1.5 text-xs focus:border-[#171717] focus:outline-none"
+              />
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={handleSaveProfileLocally}
+              className="font-mono-wp border-2 border-[#171717] bg-[#ceff75] px-3 py-1 text-[11px] font-bold"
+            >
+              Save Locally
+            </button>
+            {Object.values(profile).some((v) => v.trim()) && (
               <button
                 type="button"
                 onClick={handleUseProfile}
@@ -805,30 +945,28 @@ export function FormAgentPage({ initialPreset, autoDemo }: FormAgentPageProps) {
               >
                 Use Saved Details
               </button>
-              <button
-                type="button"
-                onClick={handleClearProfile}
-                className="font-mono-wp border-2 border-[#171717] bg-white px-3 py-1 text-[11px] font-bold hover:bg-[#ff8d63]"
-              >
-                Clear Saved Details
-              </button>
-              {profileNotice && (
-                <span className="font-mono-wp text-[11px] text-neutral-600">{profileNotice}</span>
-              )}
-            </div>
+            )}
+            <button
+              type="button"
+              onClick={handleClearProfile}
+              className="font-mono-wp ml-auto text-[11px] font-bold text-neutral-600 underline hover:text-[#171717]"
+            >
+              Clear Saved
+            </button>
+            {profileNotice && (
+              <span className="font-mono-wp text-[11px] text-neutral-600">{profileNotice}</span>
+            )}
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Step 1: Source Document */}
-        <section
-          className="space-y-3 border-[3px] border-[#171717] bg-[#fffdf5] p-5"
-          style={{ boxShadow: '5px 5px 0 #171717' }}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold">1. Source Document</h2>
-            <div className="inline-flex border-2 border-[#171717] bg-white">
+      {/* Main 2-column Input Area */}
+      <div className="grid gap-5 lg:grid-cols-2">
+        {/* Step 1: Your Info */}
+        <section className="flex flex-col space-y-3 border-2 border-[#171717] bg-white p-5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-bold">1. Your Info</h2>
+            <div className="inline-flex border-2 border-[#171717] bg-[#fffdf5]">
               <button
                 type="button"
                 onClick={() => setSourceMode('upload')}
@@ -849,12 +987,9 @@ export function FormAgentPage({ initialPreset, autoDemo }: FormAgentPageProps) {
               </button>
             </div>
           </div>
+
           {sourceMode === 'upload' ? (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-[11px] font-mono-wp text-neutral-600">
-                <span>PDF · Word (.docx/.doc) · Text (.txt/.md) · CSV · JSON</span>
-                <span className="font-bold">{selectedIds.length} selected</span>
-              </div>
+            <div className="flex-1 space-y-2">
               <DropZone
                 files={files}
                 uploading={uploading}
@@ -864,101 +999,82 @@ export function FormAgentPage({ initialPreset, autoDemo }: FormAgentPageProps) {
                 onToggleSelect={handleToggleSelect}
                 error={fileError}
               />
+              <p className="font-mono-wp text-[10px] text-neutral-500">
+                PDF · Word · TXT · MD · CSV · JSON
+              </p>
             </div>
           ) : (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono-wp border border-[#171717] bg-[#ceff75] px-1.5 py-0.5 text-[10px] font-bold">
-                    Nothing uploaded
-                  </span>
-                  <span className="font-mono-wp text-[11px] text-neutral-600">
-                    {sourceText.length.toLocaleString()} / 120,000 chars
-                  </span>
-                </div>
-                {sourceText && (
-                  <button
-                    type="button"
-                    onClick={() => setSourceText('')}
-                    className="font-mono-wp border border-[#171717] bg-white px-2 py-0.5 text-[10px] font-bold hover:bg-neutral-100"
-                  >
-                    Clear
-                  </button>
-                )}
-              </div>
+            <div className="flex flex-1 flex-col space-y-1.5">
               <textarea
-                rows={10}
+                rows={9}
                 maxLength={120_000}
                 value={sourceText}
                 onChange={(e) => setSourceText(e.target.value)}
-                placeholder={'Paste your resume, profile, or plain text notes here…\n\nExample:\nHarish Kumar\nEmail: harish@college.edu\nPhone: +91 98765 43210\nRoll No: 22CS1045\nCGPA: 8.9'}
+                placeholder={'Paste your resume or details here…\n\nName: Harish Kumar\nEmail: harish@college.edu\nPhone: +91 98765 43210\nCGPA: 8.9'}
                 aria-label="Paste source text document"
-                className="font-mono-wp w-full border-2 border-[#171717] bg-white p-3 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#171717]"
+                className="font-mono-wp w-full flex-1 border-2 border-neutral-300 bg-[#fffdf5] p-3 text-xs leading-relaxed focus:border-[#171717] focus:outline-none"
               />
+              <div className="font-mono-wp flex items-center justify-between text-[10px] text-neutral-500">
+                <span>Processed in your browser</span>
+                <span>{sourceText.length.toLocaleString()} chars</span>
+              </div>
             </div>
           )}
         </section>
 
-        {/* Step 2: Form Questions / Google Form URL */}
-        <section
-          className="space-y-4 border-[3px] border-[#171717] bg-[#fffdf5] p-5"
-          style={{ boxShadow: '5px 5px 0 #171717' }}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold">2. Form Fields</h2>
-            <div className="inline-flex border-2 border-[#171717] bg-white">
-              <button
-                type="button"
-                onClick={() => setInputMode('questions')}
-                className={`px-3 py-1 text-xs font-bold ${
-                  inputMode === 'questions' ? 'bg-[#ffdf38]' : 'hover:bg-neutral-100'
-                }`}
-              >
-                Paste Questions
-              </button>
+        {/* Step 2: Form */}
+        <section className="flex flex-col space-y-3 border-2 border-[#171717] bg-white p-5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-bold">2. Form</h2>
+            <div className="inline-flex border-2 border-[#171717] bg-[#fffdf5]">
               <button
                 type="button"
                 onClick={() => setInputMode('url')}
-                className={`border-l-2 border-[#171717] px-3 py-1 text-xs font-bold ${
+                className={`px-3 py-1 text-xs font-bold ${
                   inputMode === 'url' ? 'bg-[#ffdf38]' : 'hover:bg-neutral-100'
                 }`}
               >
-                Google Form URL
+                Google Form Link
+              </button>
+              <button
+                type="button"
+                onClick={() => setInputMode('questions')}
+                className={`border-l-2 border-[#171717] px-3 py-1 text-xs font-bold ${
+                  inputMode === 'questions' ? 'bg-[#ffdf38]' : 'hover:bg-neutral-100'
+                }`}
+              >
+                Questions List
               </button>
             </div>
           </div>
 
           {inputMode === 'questions' ? (
-            <div className="space-y-3">
+            <div className="flex flex-1 flex-col space-y-2.5">
               <div className="flex flex-wrap gap-1.5">
                 {PRESETS.map((preset) => (
                   <button
                     key={preset.id}
                     type="button"
                     onClick={() => setQuestionsText(preset.questions.join('\n'))}
-                    className="font-mono-wp border-2 border-[#171717] bg-white px-2.5 py-1 text-[11px] font-bold hover:bg-[#ceff75]"
+                    className="font-mono-wp border border-neutral-400 bg-[#fffdf5] px-2.5 py-1 text-[11px] font-medium hover:border-[#171717] hover:bg-[#ffdf38]"
                   >
                     {preset.label}
                   </button>
                 ))}
               </div>
               <textarea
-                rows={8}
+                rows={7}
                 value={questionsText}
                 onChange={(e) => setQuestionsText(e.target.value)}
                 placeholder={'Full Name\nEmail Address\nPhone Number\nCGPA'}
                 aria-label="Form questions, one per line"
-                className="font-mono-wp w-full border-2 border-[#171717] bg-white p-3 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#171717]"
+                className="font-mono-wp w-full flex-1 border-2 border-neutral-300 bg-[#fffdf5] p-3 text-xs leading-relaxed focus:border-[#171717] focus:outline-none"
               />
             </div>
           ) : (
-            <div className="space-y-3">
-              <p className="text-xs text-neutral-700">
-                Paste a <strong>regular public Google Form link</strong> (<code>.../viewform</code>)
-                or a <strong>pre-filled link</strong> containing <code>entry.&lt;id&gt;</code>.
-              </p>
-              <textarea
-                rows={4}
+            <div className="flex flex-1 flex-col space-y-2.5">
+              <input
+                type="url"
                 value={prefillTemplateUrl}
                 onChange={(e) => {
                   setPrefillTemplateUrl(e.target.value);
@@ -968,102 +1084,73 @@ export function FormAgentPage({ initialPreset, autoDemo }: FormAgentPageProps) {
                 }}
                 placeholder="https://docs.google.com/forms/d/e/.../viewform"
                 aria-label="Google Forms URL"
-                className="font-mono-wp w-full border-2 border-[#171717] bg-white p-3 text-xs focus:outline-none focus:ring-2 focus:ring-[#171717]"
+                className="font-mono-wp w-full border-2 border-neutral-300 bg-[#fffdf5] px-3 py-2.5 text-xs focus:border-[#171717] focus:outline-none"
               />
+              <p className="text-xs text-neutral-500">
+                Works with regular public <code>/viewform</code> links and pre-filled <code>entry.&lt;id&gt;</code> links.
+              </p>
 
-              {looksLikeRegularViewForm && (
+              {looksLikeRegularViewForm && publicFormFields.length === 0 && (
                 <button
                   type="button"
                   disabled={loadingPublicForm}
                   onClick={() => void handleParsePublicForm()}
-                  className="font-mono-wp border-2 border-[#171717] bg-[#c4adff] px-3 py-1.5 text-xs font-bold hover:bg-[#ffdf38] disabled:opacity-60"
+                  className="font-mono-wp self-start border-2 border-[#171717] bg-white px-3 py-1 text-[11px] font-bold hover:bg-[#ffdf38] disabled:opacity-60"
                 >
-                  {loadingPublicForm ? 'Reading form…' : 'Load Questions from Form Link'}
+                  {loadingPublicForm ? 'Loading questions…' : 'Preview Questions'}
                 </button>
               )}
 
               {publicFormError && (
-                <div className="space-y-2 border-2 border-[#171717] bg-[#ff8d63] p-3 text-xs font-bold">
-                  <p>{publicFormError}</p>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-2 border-[#171717] bg-[#ff8d63] p-2.5 text-xs font-bold">
+                  <span>{publicFormError}</span>
                   <button
                     type="button"
                     onClick={() => {
                       setInputMode('questions');
                       setPublicFormError(null);
                     }}
-                    className="font-mono-wp border border-[#171717] bg-white px-2.5 py-1 text-[10px] font-bold uppercase"
+                    className="font-mono-wp border border-[#171717] bg-white px-2 py-0.5 text-[10px] font-bold"
                   >
-                    Switch to Paste Questions
+                    Use Questions List
                   </button>
                 </div>
               )}
 
               {publicFormFields.length > 0 && (
-                <div className="space-y-1.5 border-2 border-[#171717] bg-[#ceff75]/55 p-3 text-xs">
+                <div className="border border-neutral-300 bg-[#fffdf5] p-3 text-xs">
                   <p className="font-bold">
-                    Loaded {publicFormFields.length} question{publicFormFields.length === 1 ? '' : 's'}
-                    {publicFormTitle ? ` from "${publicFormTitle}"` : ''}
+                    {publicFormFields.length} question{publicFormFields.length === 1 ? '' : 's'} loaded
+                    {publicFormTitle ? ` · ${publicFormTitle}` : ''}
                   </p>
-                  <ul className="font-mono-wp max-h-32 space-y-1 overflow-y-auto text-[11px]">
-                    {publicFormFields.map((f) => (
-                      <li key={f.id} className="truncate">
-                        <strong>{f.label}{f.required ? ' *' : ''}</strong>{' '}
-                        <span className="text-neutral-600">({f.type})</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <p className="font-mono-wp mt-1 line-clamp-2 text-[11px] text-neutral-600">
+                    {publicFormFields.map((f) => f.label).join(' · ')}
+                  </p>
                 </div>
               )}
 
               {!looksLikeRegularViewForm && prefillTemplateUrl.trim() && parsedUrl && (
                 parsedUrl.valid ? (
-                  <div className="space-y-1.5 border-2 border-[#171717] bg-[#ceff75]/55 p-3 text-xs">
-                    <p className="font-bold">
-                      Parsed {parsedUrl.entries.length} form field{parsedUrl.entries.length === 1 ? '' : 's'}
-                      {!parsedUrl.isGoogleFormsHost && ' (non-Google URL — check entry keys carefully)'}
-                    </p>
-                    <ul className="font-mono-wp max-h-28 space-y-1 overflow-y-auto text-[11px]">
-                      {parsedUrl.entries.map((entry) => (
-                        <li key={entry.id} className="truncate">
-                          <strong>{entry.entryKey}</strong> → {entry.label}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  <p className="font-mono-wp border border-neutral-300 bg-[#ceff75]/45 px-3 py-2 text-[11px] font-bold">
+                    Parsed {parsedUrl.entries.length} pre-fill field{parsedUrl.entries.length === 1 ? '' : 's'}
+                  </p>
                 ) : (
-                  <div className="space-y-2 border-2 border-[#171717] bg-[#ff8d63] p-2.5 text-xs font-bold">
-                    <p>{parsedUrl.error}</p>
-                    <button
-                      type="button"
-                      onClick={() => setInputMode('questions')}
-                      className="font-mono-wp border border-[#171717] bg-white px-2.5 py-1 text-[10px] font-bold uppercase"
-                    >
-                      Switch to Paste Questions
-                    </button>
-                  </div>
+                  <p className="border-2 border-[#171717] bg-[#ff8d63] px-3 py-2 text-xs font-bold">
+                    {parsedUrl.error}
+                  </p>
                 )
               )}
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold">
-              <input
-                type="checkbox"
-                checked={useAiHook}
-                onChange={(e) => setUseAiHook(e.target.checked)}
-                className="h-4 w-4 accent-[#171717]"
-              />
-              <span>Try AI hook for open-ended fields</span>
-            </label>
-
+          <div className="flex items-center justify-end gap-3 pt-2">
             <button
               type="button"
               disabled={matching}
               onClick={() => void handleExtractAndMatch()}
-              className="wp-btn wp-btn-primary disabled:opacity-60"
+              className="wp-btn wp-btn-primary w-full sm:w-auto disabled:opacity-60"
             >
-              {matching ? (matchStage ?? 'Extracting…') : 'Extract & Match'}
+              {matching ? (matchStage ?? 'Matching…') : 'Extract & Match'}
             </button>
           </div>
 
@@ -1076,7 +1163,7 @@ export function FormAgentPage({ initialPreset, autoDemo }: FormAgentPageProps) {
               <button
                 type="button"
                 onClick={() => void handleExtractAndMatch()}
-                className="font-mono-wp border border-[#171717] bg-white px-2 py-0.5 text-[10px] font-bold uppercase"
+                className="font-mono-wp border border-[#171717] bg-white px-2 py-0.5 text-[10px] font-bold"
               >
                 Retry
               </button>
@@ -1085,249 +1172,246 @@ export function FormAgentPage({ initialPreset, autoDemo }: FormAgentPageProps) {
         </section>
       </div>
 
-      {/* Step 3: Review Workbench */}
+      {/* Step 3: Clean Review Table */}
       {suggestions.length > 0 && (
-        <section
-          className="space-y-4 border-[3px] border-[#171717] bg-[#fffdf5] p-5"
-          style={{ boxShadow: '5px 5px 0 #171717' }}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#171717] pb-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-bold">3. Review Workbench</h2>
-              <span className="font-mono-wp border-2 border-[#171717] bg-[#ceff75] px-2 py-0.5 text-[10px] font-bold">
-                {counts.exact} Exact
+        <section className="space-y-4 border-2 border-[#171717] bg-white p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-300 pb-3">
+            <div className="flex flex-wrap items-baseline gap-3">
+              <h2 className="text-lg font-bold">3. Review Answers</h2>
+              <span className="font-mono-wp text-xs text-neutral-600">
+                {counts.exact + counts.suggested} matched · {counts.missing} empty
+                {timeSavedMin > 0 ? ` · ~${timeSavedMin} min saved` : ''}
               </span>
-              <span className="font-mono-wp border-2 border-[#171717] bg-[#ffdf38] px-2 py-0.5 text-[10px] font-bold">
-                {counts.suggested} Suggested
-              </span>
-              <span className="font-mono-wp border-2 border-[#171717] bg-[#ff8d63] px-2 py-0.5 text-[10px] font-bold">
-                {counts.missing} Missing
-              </span>
-              {timeSavedMin > 0 && (
-                <span className="font-mono-wp border-2 border-[#171717] bg-[#c4adff] px-2 py-0.5 text-[10px] font-bold">
-                  ~{timeSavedMin} min saved
-                </span>
-              )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {sourceText.trim() && (
-                <div className="inline-flex border-2 border-[#171717] bg-white">
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('ready')}
-                    className={`px-2 py-1 text-[11px] font-bold ${
-                      viewMode === 'ready' ? 'bg-[#ceff75]' : 'hover:bg-neutral-100'
-                    }`}
-                  >
-                    Ready
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('raw')}
-                    className={`border-l-2 border-[#171717] px-2 py-1 text-[11px] font-bold ${
-                      viewMode === 'raw' ? 'bg-[#ffdf38]' : 'hover:bg-neutral-100'
-                    }`}
-                  >
-                    Raw
-                  </button>
-                </div>
-              )}
-              <div className="inline-flex border-2 border-[#171717] bg-white">
-              {(['ALL', 'LOW', 'MISSING'] as ReviewFilter[]).map((key, idx) => (
+            <div className="inline-flex border border-neutral-400 bg-[#fffdf5]">
+              {(['ALL', 'MISSING', 'LOW'] as ReviewFilter[]).map((key, idx) => (
                 <button
                   key={key}
                   type="button"
                   onClick={() => setFilter(key)}
                   className={`px-2.5 py-1 text-[11px] font-bold ${
-                    idx > 0 ? 'border-l-2 border-[#171717]' : ''
-                  } ${filter === key ? 'bg-[#c4adff]' : 'hover:bg-neutral-100'}`}
+                    idx > 0 ? 'border-l border-neutral-400' : ''
+                  } ${filter === key ? 'bg-[#171717] text-[#ffdf38]' : 'hover:bg-neutral-100'}`}
                 >
-                  {key === 'ALL' ? 'All' : key === 'LOW' ? 'Low Confidence' : 'Missing'}
+                  {key === 'ALL' ? 'All' : key === 'MISSING' ? 'Empty' : 'Review'}
                 </button>
               ))}
-              </div>
             </div>
           </div>
 
-          {providerNote && (
-            <p className="font-mono-wp text-[11px] text-neutral-600">{providerNote}</p>
-          )}
-
           {viewMode === 'raw' && sourceText.trim() ? (
-            <pre className="font-mono-wp max-h-72 overflow-auto whitespace-pre-wrap border-2 border-[#171717] bg-white p-3 text-xs leading-relaxed">
-              {sourceText}
-            </pre>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-mono-wp text-xs font-bold uppercase text-neutral-600">Raw Source Text</span>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('ready')}
+                  className="font-mono-wp text-xs font-bold underline"
+                >
+                  Back to Answers
+                </button>
+              </div>
+              <pre className="font-mono-wp max-h-72 overflow-auto whitespace-pre-wrap border border-neutral-300 bg-[#fffdf5] p-3 text-xs leading-relaxed">
+                {sourceText}
+              </pre>
+            </div>
           ) : (
-          <div className="space-y-2.5">
-            {visibleSuggestions.length === 0 ? (
-              <p className="py-4 text-center text-sm text-neutral-600">
-                No fields match this filter.
-              </p>
-            ) : (
-              visibleSuggestions.map((item) => {
-                const badge = confidenceBadge(item.confidence);
-                return (
-                  <div
-                    key={item.id}
-                    className="grid gap-2 border-2 border-[#171717] bg-white p-3 md:grid-cols-[220px_1fr_auto] md:items-center"
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <input
-                        type="text"
-                        value={item.label}
-                        onChange={(e) => updateSuggestionLabel(item.id, e.target.value)}
-                        aria-label={`Field label for ${item.id}`}
-                        className="w-full border border-neutral-300 bg-[#fffdf5] px-2 py-1 text-xs font-bold focus:border-[#171717] focus:outline-none"
-                      />
-                      <div className="flex flex-wrap items-center gap-1.5">
+            <div className="divide-y divide-neutral-200 border border-neutral-300">
+              {visibleSuggestions.length === 0 ? (
+                <p className="py-6 text-center text-sm text-neutral-500">
+                  No fields match this filter.
+                </p>
+              ) : (
+                visibleSuggestions.map((item) => {
+                  const badge = confidenceBadge(item.confidence);
+                  return (
+                    <div
+                      key={item.id}
+                      className="grid gap-2 p-3 transition hover:bg-[#fffdf5] md:grid-cols-[210px_1fr_auto] md:items-center"
+                    >
+                      <div className="min-w-0">
+                        <input
+                          type="text"
+                          value={item.label}
+                          onChange={(e) => updateSuggestionLabel(item.id, e.target.value)}
+                          aria-label={`Field label for ${item.id}`}
+                          className="w-full bg-transparent text-xs font-bold focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#171717]"
+                        />
                         <span
-                          className={`font-mono-wp border border-[#171717] px-1.5 py-0.5 text-[10px] font-bold uppercase ${badge.bg}`}
+                          className={`font-mono-wp mt-0.5 inline-block border border-[#171717] px-1.5 py-0 text-[9px] font-bold uppercase ${badge.bg}`}
                         >
                           {badge.label}
                         </span>
-                        {item.entryKey && (
-                          <span className="font-mono-wp text-[10px] text-neutral-500">
-                            {item.entryKey}
-                          </span>
-                        )}
-                        {item.isCheckbox && (
-                          <span className="font-mono-wp text-[10px] text-neutral-500">
-                            comma-separated
-                          </span>
-                        )}
                       </div>
-                    </div>
 
-                    <div className="min-w-0 space-y-1">
                       <input
                         type="text"
                         value={item.value}
                         onChange={(e) => updateSuggestionValue(item.id, e.target.value)}
-                        placeholder={
-                          item.isCheckbox
-                            ? 'Option 1, Option 2'
-                            : 'Enter answer manually…'
-                        }
+                        placeholder={item.isCheckbox ? 'Option 1, Option 2' : 'Type answer…'}
                         aria-label={`Answer for ${item.label}`}
-                        className="w-full border-2 border-[#171717] bg-white px-3 py-1.5 text-sm font-semibold focus:bg-[#fffdf5] focus:outline-none"
+                        className="w-full border border-neutral-300 bg-white px-3 py-1.5 text-sm focus:border-[#171717] focus:outline-none"
                       />
-                      {item.sourceSnippet && (
-                        <p className="font-mono-wp truncate text-[10px] text-neutral-500" title={item.sourceSnippet}>
-                          Source: {item.sourceSnippet}
-                        </p>
-                      )}
-                    </div>
 
-                    <button
-                      type="button"
-                      disabled={!item.value.trim()}
-                      onClick={() => void copyText(item.value, item.id)}
-                      className="font-mono-wp border-2 border-[#171717] bg-[#ffdf38] px-3 py-1.5 text-[11px] font-bold uppercase hover:bg-[#ceff75] disabled:bg-neutral-100 disabled:opacity-45"
-                    >
-                      {copiedKey === item.id ? 'Copied!' : 'Copy'}
-                    </button>
-                  </div>
-                );
-              })
-            )}
-          </div>
+                      <button
+                        type="button"
+                        disabled={!item.value.trim()}
+                        onClick={() => void copyText(item.value, item.id)}
+                        className="font-mono-wp border border-[#171717] bg-white px-3 py-1.5 text-[11px] font-bold hover:bg-[#ffdf38] disabled:opacity-40"
+                      >
+                        {copiedKey === item.id ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
           )}
 
-          {/* Export Actions */}
-          <div className="flex flex-wrap items-center gap-2 border-t-2 border-[#171717] pt-4">
+          {/* Clean Primary Action Toolbar */}
+          <div className="flex flex-wrap items-center gap-2.5 pt-2">
+            <button
+              type="button"
+              disabled={sendingExt}
+              onClick={() => handleSendToExtension(Boolean(extractGoogleFormId(prefillTemplateUrl)))}
+              className="wp-btn wp-btn-primary text-xs disabled:opacity-60"
+            >
+              {sendingExt
+                ? 'Sending…'
+                : extractGoogleFormId(prefillTemplateUrl)
+                  ? 'Send to Extension & Open Form ↗'
+                  : 'Send Profile to Extension'}
+            </button>
+
             <button
               type="button"
               onClick={() => {
                 const md = suggestions
-                  .map((s) => `- **${s.label}:** ${s.value || '—'}`)
-                  .join('\n') + '\n\n_Made with WorkPilot_';
+                  .map((s) => `${s.label}: ${s.value || '—'}`)
+                  .join('\n');
                 void copyText(md, 'all-md');
               }}
               className="wp-btn wp-btn-secondary text-xs"
             >
-              {copiedKey === 'all-md' ? 'Copied MD!' : 'Copy Markdown'}
+              {copiedKey === 'all-md' ? 'Copied!' : 'Copy All'}
             </button>
-            <button
-              type="button"
-              onClick={() => void copyText(formatAsTsv(), 'all-tsv')}
-              className="wp-btn wp-btn-secondary text-xs"
-            >
-              {copiedKey === 'all-tsv' ? 'Copied TSV!' : 'Copy All (TSV)'}
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                void copyText(
-                  JSON.stringify(
-                    suggestions.map(({ label, entryKey, value, confidence }) => ({
-                      label,
-                      entryKey,
-                      value,
-                      confidence,
-                    })),
-                    null,
-                    2,
-                  ),
-                  'all-json',
-                )
-              }
-              className="wp-btn wp-btn-secondary text-xs"
-            >
-              {copiedKey === 'all-json' ? 'Copied JSON!' : 'Copy All (JSON)'}
-            </button>
-            <button
-              type="button"
-              onClick={() => triggerTextDownload(formatAsCsv(), 'form-answers.csv', 'text/csv;charset=utf-8')}
-              className="wp-btn wp-btn-secondary text-xs"
-            >
-              Download CSV
-            </button>
-            <button
-              type="button"
-              onClick={() => triggerTextDownload(formatAsTextPack(), 'form-answers.txt', 'text/plain;charset=utf-8')}
-              className="wp-btn wp-btn-secondary text-xs"
-            >
-              Download TXT
-            </button>
-            <button
-              type="button"
-              disabled={sendingDrop}
-              onClick={() => void handleSendToQuickDrop()}
-              className="wp-btn wp-btn-primary text-xs disabled:opacity-60"
-            >
-              {sendingDrop ? 'Creating code…' : 'Send to Quick Drop'}
-            </button>
+
+            <details className="relative">
+              <summary className="wp-btn wp-btn-secondary list-none cursor-pointer text-xs">
+                More ▾
+              </summary>
+              <div className="absolute left-0 bottom-full z-20 mb-2 flex w-48 flex-col border-2 border-[#171717] bg-white shadow-[4px_4px_0_#171717]">
+                <button
+                  type="button"
+                  onClick={() => void copyText(formatAsTsv(), 'all-tsv')}
+                  className="px-3 py-2 text-left text-xs font-bold hover:bg-[#ffdf38]"
+                >
+                  {copiedKey === 'all-tsv' ? 'Copied TSV!' : 'Copy as TSV'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void copyText(
+                      JSON.stringify(
+                        suggestions.map(({ label, entryKey, value, confidence }) => ({
+                          label,
+                          entryKey,
+                          value,
+                          confidence,
+                        })),
+                        null,
+                        2,
+                      ),
+                      'all-json',
+                    )
+                  }
+                  className="border-t border-neutral-200 px-3 py-2 text-left text-xs font-bold hover:bg-[#ffdf38]"
+                >
+                  {copiedKey === 'all-json' ? 'Copied JSON!' : 'Copy as JSON'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => triggerTextDownload(formatAsCsv(), 'form-answers.csv', 'text/csv;charset=utf-8')}
+                  className="border-t border-neutral-200 px-3 py-2 text-left text-xs font-bold hover:bg-[#ffdf38]"
+                >
+                  Download CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={() => triggerTextDownload(formatAsTextPack(), 'form-answers.txt', 'text/plain;charset=utf-8')}
+                  className="border-t border-neutral-200 px-3 py-2 text-left text-xs font-bold hover:bg-[#ffdf38]"
+                >
+                  Download TXT
+                </button>
+                <button
+                  type="button"
+                  disabled={sendingDrop}
+                  onClick={() => void handleSendToQuickDrop()}
+                  className="border-t border-neutral-200 px-3 py-2 text-left text-xs font-bold hover:bg-[#ceff75] disabled:opacity-50"
+                >
+                  {sendingDrop ? 'Creating code…' : 'Send via Quick Drop'}
+                </button>
+                {sourceText.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => setViewMode((v) => (v === 'raw' ? 'ready' : 'raw'))}
+                    className="border-t border-neutral-200 px-3 py-2 text-left text-xs font-bold hover:bg-neutral-100"
+                  >
+                    {viewMode === 'raw' ? 'Show Answers' : 'View Raw Source'}
+                  </button>
+                )}
+              </div>
+            </details>
+
             <div className="ml-auto flex items-center gap-1.5">
-              <span className="font-mono-wp text-[10px] text-neutral-500">Helpful?</span>
               <button
                 type="button"
                 disabled={ratingSent !== null}
-                aria-label="Thumbs up"
+                aria-label="Helpful"
                 onClick={() => {
                   setRatingSent('up');
                   trackEvent('feedback_submitted', { rating: 5, source: 'form_agent_thumb' });
                   void submitFeedback({ rating: 5, message: '[Form Agent] Helpful output', pageUrl: '/?tab=forms' }).catch(() => {});
                 }}
-                className={`border-2 border-[#171717] px-2 py-1 text-xs font-bold ${ratingSent === 'up' ? 'bg-[#ceff75]' : 'bg-white hover:bg-[#ceff75]'}`}
+                className={`border border-neutral-300 px-2 py-1 text-xs ${ratingSent === 'up' ? 'bg-[#ceff75] border-[#171717]' : 'bg-white hover:bg-[#ceff75]'}`}
               >
                 👍
               </button>
               <button
                 type="button"
                 disabled={ratingSent !== null}
-                aria-label="Report wrong output"
+                aria-label="Needs improvement"
                 onClick={() => {
                   setRatingSent('down');
                   trackEvent('feedback_submitted', { rating: 2, source: 'form_agent_thumb' });
                   void submitFeedback({ rating: 2, message: '[Form Agent] Wrong or missing output', pageUrl: '/?tab=forms' }).catch(() => {});
                 }}
-                className={`border-2 border-[#171717] px-2 py-1 text-xs font-bold ${ratingSent === 'down' ? 'bg-[#ff8d63]' : 'bg-white hover:bg-[#ff8d63]'}`}
+                className={`border border-neutral-300 px-2 py-1 text-xs ${ratingSent === 'down' ? 'bg-[#ff8d63] border-[#171717]' : 'bg-white hover:bg-[#ff8d63]'}`}
               >
                 👎
               </button>
             </div>
           </div>
+
+          {providerNote && (
+            <p className="font-mono-wp text-[10px] text-neutral-500">{providerNote}</p>
+          )}
+
+          {extStatus && (
+            <div
+              role="status"
+              className={`border-2 border-[#171717] px-3 py-2 text-xs font-bold ${
+                extStatus.kind === 'ok'
+                  ? 'bg-[#ceff75]'
+                  : extStatus.kind === 'err'
+                    ? 'bg-[#ff8d63]'
+                    : 'bg-[#ffdf38]'
+              }`}
+            >
+              {extStatus.text}
+            </div>
+          )}
 
           {dropError && (
             <div className="border-2 border-[#171717] bg-[#ff8d63] px-3 py-2 text-xs font-bold">
@@ -1338,8 +1422,8 @@ export function FormAgentPage({ initialPreset, autoDemo }: FormAgentPageProps) {
           {dropResult && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[#171717] bg-[#ceff75] p-3">
               <div>
-                <p className="text-xs font-bold uppercase">Quick Drop ready (24h)</p>
-                <p className="font-mono-wp text-lg font-bold tracking-wider">{dropResult.code}</p>
+                <p className="text-[10px] font-bold uppercase">Quick Drop code</p>
+                <p className="font-mono-wp text-xl font-bold tracking-widest">{dropResult.code}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -1360,51 +1444,37 @@ export function FormAgentPage({ initialPreset, autoDemo }: FormAgentPageProps) {
             </div>
           )}
 
-          {/* Prefilled Google Forms URL Builder */}
+          {/* Prefilled Google Forms URL (only shown when entry.<id> link was provided) */}
           {prefilledResult && (
-            <div className="space-y-3 border-2 border-[#171717] bg-[#c4adff]/35 p-4">
+            <div className="space-y-2 border border-neutral-300 bg-[#fffdf5] p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-bold">Prefilled Google Forms URL</h3>
-                <span className="font-mono-wp text-[11px] font-bold">
-                  {prefilledResult.filledCount} field{prefilledResult.filledCount === 1 ? '' : 's'} · {prefilledResult.length} chars
+                <h3 className="text-xs font-bold uppercase">Prefilled Google Form Link</h3>
+                <span className="font-mono-wp text-[10px] text-neutral-600">
+                  {prefilledResult.filledCount} field{prefilledResult.filledCount === 1 ? '' : 's'}
                 </span>
               </div>
-
               {prefilledResult.exceedsRecommendedLimit && (
-                <div className="border-2 border-[#171717] bg-[#ffdf38] px-3 py-2 text-xs font-bold">
-                  Warning: URL exceeds {RECOMMENDED_MAX_URL_LENGTH.toLocaleString()} characters. Some browsers or apps may truncate it—shorten long answers or copy them individually.
-                </div>
+                <p className="text-[11px] font-bold text-amber-800">
+                  Note: URL exceeds {RECOMMENDED_MAX_URL_LENGTH.toLocaleString()} characters — long links may be truncated.
+                </p>
               )}
-
-              <textarea
-                readOnly
-                rows={3}
-                value={prefilledResult.url}
-                aria-label="Generated prefilled Google Form URL"
-                className="font-mono-wp w-full border-2 border-[#171717] bg-white p-2.5 text-xs"
-              />
-
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => void copyText(prefilledResult.url, 'prefill-url')}
-                  className="wp-btn wp-btn-secondary text-xs"
+                  className="font-mono-wp border-2 border-[#171717] bg-white px-3 py-1.5 text-xs font-bold hover:bg-[#ffdf38]"
                 >
-                  {copiedKey === 'prefill-url' ? 'Copied URL!' : 'Copy URL'}
+                  {copiedKey === 'prefill-url' ? 'Copied!' : 'Copy Prefilled URL'}
                 </button>
                 <a
                   href={prefilledResult.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="wp-btn wp-btn-primary text-xs"
+                  className="font-mono-wp border-2 border-[#171717] bg-[#ffdf38] px-3 py-1.5 text-xs font-bold"
                 >
                   Open Prefilled Form ↗
                 </a>
               </div>
-
-              <p className="text-[11px] text-neutral-700">
-                <strong>Privacy notice:</strong> Prefilled URL parameters are visible in your browser history and can be edited by anyone opening the link. Avoid putting passwords or sensitive IDs in prefilled links.
-              </p>
             </div>
           )}
         </section>

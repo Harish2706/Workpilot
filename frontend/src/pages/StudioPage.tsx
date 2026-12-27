@@ -1,17 +1,59 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DocxEditorModal } from '../components/DocxEditorModal';
 import { ImageVisualEditor } from '../components/ImageVisualEditor';
 import { PdfVisualEditor } from '../components/PdfVisualEditor';
+import { PortalResizerPanel } from '../components/PortalResizerPanel';
+import { ScanToPdfPanel } from '../components/ScanToPdfPanel';
 import { SignatureStudio } from '../components/SignatureStudio';
+import type { CreateDropResponse } from '../types';
 
-type StudioMode = 'edit' | 'sign' | 'doc';
+export type StudioMode = 'edit' | 'scan' | 'resizer' | 'sign' | 'doc';
 
-export function StudioPage() {
-  const [mode, setMode] = useState<StudioMode>('edit');
+interface StudioPageProps {
+  initialMode?: StudioMode;
+  initialFile?: File | null;
+  onInitialConsumed?: () => void;
+  onDropCreated?: (drop: CreateDropResponse) => void;
+}
+
+export function StudioPage({
+  initialMode,
+  initialFile,
+  onInitialConsumed,
+  onDropCreated,
+}: StudioPageProps) {
+  const [mode, setMode] = useState<StudioMode>(initialMode ?? 'edit');
   const [file, setFile] = useState<File | null>(null);
+  const [pendingScanFile, setPendingScanFile] = useState<File | null>(null);
+  const [pendingResizerFile, setPendingResizerFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (initialMode) {
+      setMode(initialMode);
+    }
+  }, [initialMode]);
+
+  useEffect(() => {
+    if (!initialFile) return;
+    const targetMode = initialMode ?? mode;
+    if (targetMode === 'scan') {
+      setMode('scan');
+      setPendingScanFile(initialFile);
+      onInitialConsumed?.();
+    } else if (targetMode === 'resizer') {
+      setMode('resizer');
+      setPendingResizerFile(initialFile);
+      onInitialConsumed?.();
+    } else {
+      setMode('edit');
+      openFile(initialFile);
+      onInitialConsumed?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile, initialMode]);
 
   const isPdf = file !== null && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
   const isImage =
@@ -32,14 +74,16 @@ export function StudioPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-6 py-8">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold tracking-tight">Studio</h1>
 
-        <div className="inline-flex border-2 border-[#171717] bg-white">
+        <div className="flex flex-wrap border-2 border-[#171717] bg-white">
           {(
             [
               ['edit', 'PDF & Image'],
+              ['scan', 'Scan to PDF'],
+              ['resizer', 'Photo / Sign Resizer'],
               ['sign', 'Sign PDF'],
               ['doc', 'Edit Word / PDF'],
             ] as [StudioMode, string][]
@@ -48,7 +92,7 @@ export function StudioPage() {
               key={id}
               type="button"
               onClick={() => setMode(id)}
-              className={`px-4 py-2 text-xs font-bold transition ${
+              className={`px-3 py-2 text-xs font-bold transition sm:px-4 ${
                 idx > 0 ? 'border-l-2 border-[#171717]' : ''
               } ${mode === id ? 'bg-[#ffdf38]' : 'hover:bg-neutral-100'}`}
             >
@@ -115,6 +159,26 @@ export function StudioPage() {
             {isImage && <ImageVisualEditor initialFile={file} onClose={() => setFile(null)} />}
           </div>
         )
+      )}
+
+      {mode === 'scan' && (
+        <div className="wp-card p-5 sm:p-6">
+          <ScanToPdfPanel
+            initialImageFile={pendingScanFile}
+            onInitialConsumed={() => setPendingScanFile(null)}
+            onDropCreated={onDropCreated}
+          />
+        </div>
+      )}
+
+      {mode === 'resizer' && (
+        <div className="wp-card p-5 sm:p-6">
+          <PortalResizerPanel
+            initialImageFile={pendingResizerFile}
+            onInitialConsumed={() => setPendingResizerFile(null)}
+            onDropCreated={onDropCreated}
+          />
+        </div>
       )}
 
       {mode === 'sign' && (

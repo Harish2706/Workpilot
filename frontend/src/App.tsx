@@ -3,6 +3,8 @@ import { warmUpApi, type ApiHealthState } from './api/client';
 import { CommandPalette, type PaletteTab } from './components/CommandPalette';
 import { FeedbackModal } from './components/FeedbackModal';
 import { PrivacyModal } from './components/PrivacyModal';
+import type { StudioMode } from './pages/StudioPage';
+import type { CreateDropResponse } from './types';
 import { trackSelfPageview } from './utils/selfAnalytics';
 
 const AdminStatsPage = lazy(() => import('./pages/AdminStatsPage').then((m) => ({ default: m.AdminStatsPage })));
@@ -36,7 +38,19 @@ function readInitialTheme(): ThemeMode {
   return 'light';
 }
 
-function readInitialRoute(): { tab: PaletteTab; dropCode: string; formPreset?: string; demoResume?: boolean } {
+const GOOGLE_FORM_URL_RE = /https?:\/\/docs\.google\.com\/forms\/[^\s]+/i;
+
+function readInitialRoute(): {
+  tab: PaletteTab;
+  dropCode: string;
+  studioMode?: StudioMode;
+  formPreset?: string;
+  demoResume?: boolean;
+} {
+  const pathMatch = window.location.pathname.match(/^\/d\/([A-Za-z0-9-]+)\/?$/i);
+  if (pathMatch) {
+    return { tab: 'drop', dropCode: pathMatch[1].toUpperCase() };
+  }
   const params = new URLSearchParams(window.location.search);
   const rawTab = params.get('tab')?.toLowerCase();
   const rawTool = params.get('tool')?.toLowerCase();
@@ -44,6 +58,8 @@ function readInitialRoute(): { tab: PaletteTab; dropCode: string; formPreset?: s
   const demo = params.get('demo')?.toLowerCase();
   const code = params.get('code')?.trim().toUpperCase() ?? '';
   if (rawTab === 'drop' || rawTool === 'drop' || code) return { tab: 'drop', dropCode: code };
+  if (rawTool === 'scan' || rawTool === 'scanner') return { tab: 'studio', dropCode: '', studioMode: 'scan' };
+  if (rawTool === 'resizer' || rawTool === 'passport') return { tab: 'studio', dropCode: '', studioMode: 'resizer' };
   if (rawTab === 'studio' || rawTool === 'studio') return { tab: 'studio', dropCode: '' };
   if (rawTab === 'toolkit' || rawTool === 'toolkit' || rawTool === 'tools') return { tab: 'toolkit', dropCode: '' };
   if (rawTab === 'forms' || rawTool === 'form-agent' || rawTool === 'forms' || preset || demo === 'resume') {
@@ -58,8 +74,16 @@ export default function App() {
   const initial = readInitialRoute();
   const [tab, setTab] = useState<PaletteTab>(initial.tab);
   const [dropCode, setDropCode] = useState<string>(initial.dropCode);
+  const [createdDropHandoff, setCreatedDropHandoff] = useState<CreateDropResponse | null>(null);
+  const [studioMode, setStudioMode] = useState<StudioMode | undefined>(initial.studioMode);
+  const [studioFile, setStudioFile] = useState<File | null>(null);
+  const [initialFormUrl, setInitialFormUrl] = useState<string | undefined>(undefined);
   const [initialTool, setInitialTool] = useState<string | undefined>(undefined);
   const [initialPrompt, setInitialPrompt] = useState<string | undefined>(undefined);
+  const [initialPromptKey, setInitialPromptKey] = useState(0);
+  const [pendingWorkspaceFiles, setPendingWorkspaceFiles] = useState<File[] | null>(null);
+  const [pastedImage, setPastedImage] = useState<{ file: File; previewUrl: string } | null>(null);
+  const [smartPasteToast, setSmartPasteToast] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
@@ -104,6 +128,98 @@ export default function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // Global Smart Paste (Ctrl+V / Cmd+V) — ignores typing inside inputs/textareas
+  useEffect(() => {
+    if (isOpsStatsRoute) return;
+    const showToast = (msg: string) => {
+      setSmartPasteToast(msg);
+      window.setTimeout(() => setSmartPasteToast((prev) => (prev === msg ? null : prev)), 3000);
+    };
+
+    const onPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      const data = e.clipboardData;
+      if (!data) return;
+
+      // 1. Pasted image/screenshot → show quick action bar
+      const pastedFiles = Array.from(data.files ?? []);
+      const imageItem = Array.from(data.items ?? []).find((item) => item.type.startsWith('image/'));
+      const imageFile =
+        pastedFiles.find((f) => f.type.startsWith('image/')) ??
+        (imageItem ? imageItem.getAsFile() : null);
+
+      if (imageFile) {
+        e.preventDefault();
+        const namedFile =
+          imageFile.name && imageFile.name !== 'image.png'
+            ? imageFile
+            : new File([imageFile], `pasted-${Date.now()}.png`, { type: imageFile.type || 'image/png' });
+        const previewUrl = URL.createObjectURL(namedFile);
+        setPastedImage((prev) => {
+          if (prev) URL.revokeObjectURL(prev.previewUrl);
+          return { file: namedFile, previewUrl };
+        });
+        return;
+      }
+
+      // 2. Non-image files on landing screen → upload to workspace
+      if (pastedFiles.length > 0 && tab === 'workspace') {
+        e.preventDefault();
+        setPendingWorkspaceFiles(pastedFiles);
+        showToast(`Uploading ${pastedFiles.length} pasted file${pastedFiles.length === 1 ? '' : 's'}…`);
+        return;
+      }
+
+      // 3. Plain text → Google Form URL jumps to Form Agent; other text fills DAG prompt bar
+      const text = data.getData('text/plain')?.trim() ?? '';
+      if (!text) return;
+
+      const formMatch = text.match(GOOGLE_FORM_URL_RE);
+      if (formMatch) {
+        e.preventDefault();
+        setInitialFormUrl(formMatch[0]);
+        setTab('forms');
+        showToast('Google Form link detected — opened Form Agent');
+        return;
+      }
+
+      if (tab === 'workspace') {
+        e.preventDefault();
+        setInitialPrompt(text);
+        setInitialPromptKey((k) => k + 1);
+        showToast('Pasted text into prompt bar');
+      }
+    };
+
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [isOpsStatsRoute, tab]);
+
+  const dismissPastedImage = () => {
+    setPastedImage((prev) => {
+      if (prev) URL.revokeObjectURL(prev.previewUrl);
+      return null;
+    });
+  };
+
+  const routePastedImageToStudio = (targetMode: StudioMode) => {
+    if (!pastedImage) return;
+    setStudioMode(targetMode);
+    setStudioFile(pastedImage.file);
+    setTab('studio');
+    dismissPastedImage();
+  };
 
   if (isOpsStatsRoute) {
     return (
@@ -205,11 +321,25 @@ export default function App() {
             </div>
           }
         >
-          {tab === 'studio' && <StudioPage />}
+          {tab === 'studio' && (
+            <StudioPage
+              initialMode={studioMode}
+              initialFile={studioFile}
+              onInitialConsumed={() => setStudioFile(null)}
+              onDropCreated={(drop) => {
+                setDropCode('');
+                setCreatedDropHandoff(drop);
+                setTab('drop');
+              }}
+            />
+          )}
           {tab === 'workspace' && (
             <WorkspacePage
               key={workspaceRefreshKey}
               initialPrompt={initialPrompt}
+              initialPromptKey={initialPromptKey}
+              pendingUploadFiles={pendingWorkspaceFiles}
+              onPendingUploadConsumed={() => setPendingWorkspaceFiles(null)}
               onNavigate={(next) => setTab(next)}
               onOpenToolkit={(toolName) => {
                 if (toolName) setInitialTool(toolName);
@@ -218,10 +348,19 @@ export default function App() {
             />
           )}
           {tab === 'toolkit' && <ToolkitPage initialToolName={initialTool} />}
-          {tab === 'forms' && <FormAgentPage initialPreset={initial.formPreset} autoDemo={initial.demoResume} />}
+          {tab === 'forms' && (
+            <FormAgentPage
+              initialPreset={initial.formPreset}
+              autoDemo={initial.demoResume}
+              initialFormUrl={initialFormUrl}
+              onInitialUrlConsumed={() => setInitialFormUrl(undefined)}
+            />
+          )}
           {tab === 'drop' && (
             <ProtectedTextPage
               initialCode={dropCode || undefined}
+              initialCreatedDrop={createdDropHandoff}
+              onInitialCreatedConsumed={() => setCreatedDropHandoff(null)}
               onSentToWorkspace={() => {
                 setWorkspaceRefreshKey((k) => k + 1);
                 setTab('workspace');
@@ -317,6 +456,71 @@ export default function App() {
         <span aria-hidden="true">💬</span>
         <span>Suggestions</span>
       </button>
+
+      {/* Smart Paste Image Quick Action Bar */}
+      {pastedImage && (
+        <div
+          role="dialog"
+          aria-label="Clipboard image actions"
+          className="fixed inset-x-4 bottom-20 z-40 mx-auto max-w-2xl border-[3px] border-[#171717] bg-[#ffdf38] p-3 md:bottom-6"
+          style={{ boxShadow: '6px 6px 0 #171717' }}
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <img
+              src={pastedImage.previewUrl}
+              alt="Pasted clipboard preview"
+              className="h-12 w-12 shrink-0 border-2 border-[#171717] bg-white object-cover"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="font-mono-wp text-[10px] font-bold uppercase tracking-wider">
+                Image pasted from clipboard
+              </p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => routePastedImageToStudio('scan')}
+                  className="font-mono-wp border-2 border-[#171717] bg-[#ceff75] px-2.5 py-1 text-[11px] font-bold hover:bg-white"
+                >
+                  Scan to Clean PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => routePastedImageToStudio('resizer')}
+                  className="font-mono-wp border-2 border-[#171717] bg-[#c4adff] px-2.5 py-1 text-[11px] font-bold hover:bg-white"
+                >
+                  Portal Photo/Sign Resizer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => routePastedImageToStudio('edit')}
+                  className="font-mono-wp border-2 border-[#171717] bg-white px-2.5 py-1 text-[11px] font-bold hover:bg-neutral-100"
+                >
+                  Add to Studio
+                </button>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={dismissPastedImage}
+              aria-label="Dismiss pasted image bar"
+              className="font-mono-wp border-2 border-[#171717] bg-white px-2 py-1 text-xs font-bold hover:bg-[#ff8d63]"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Subtle Smart Paste Toast */}
+      {smartPasteToast && (
+        <div
+          role="status"
+          className="font-mono-wp fixed right-4 top-16 z-40 border-2 border-[#171717] bg-[#ceff75] px-3 py-1.5 text-[11px] font-bold"
+          style={{ boxShadow: '3px 3px 0 #171717' }}
+        >
+          {smartPasteToast}
+        </div>
+      )}
 
       <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
       <PrivacyModal open={privacyOpen} onClose={() => setPrivacyOpen(false)} />

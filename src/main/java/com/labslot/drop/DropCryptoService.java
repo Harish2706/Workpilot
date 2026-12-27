@@ -51,6 +51,11 @@ public class DropCryptoService {
     }
 
     public String generateCode() {
+        int value = random.nextInt(900_000) + 100_000;
+        return String.valueOf(value);
+    }
+
+    public String generateLegacyCode() {
         StringBuilder sb = new StringBuilder(10);
         sb.append("WP-");
         for (int i = 0; i < 4; i++) {

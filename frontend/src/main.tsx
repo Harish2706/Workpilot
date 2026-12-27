@@ -25,7 +25,9 @@ if (posthogToken) {
       const cleaned = { ...props };
       for (const key of ['$current_url', '$pathname', '$referrer']) {
         if (typeof cleaned[key] === 'string') {
-          cleaned[key] = cleaned[key].replace(/([?&]code=)[^&#]+/gi, '$1[REDACTED]');
+          cleaned[key] = cleaned[key]
+            .replace(/([?&]code=)[^&#]+/gi, '$1[REDACTED]')
+            .replace(/(\/d\/)[^/?#]+/gi, '$1[REDACTED]');
         }
       }
       return cleaned;

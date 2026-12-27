@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import QRCode from 'qrcode';
 import { formatBytes } from '../api/client';
 import {
   createDrop,
@@ -15,9 +16,12 @@ import type {
   DropTtl,
   RetrieveDropResponse,
 } from '../types';
+import { applyPrintPreflight } from '../utils/pdfPrintPreflight';
 
 interface ProtectedTextPageProps {
   initialCode?: string;
+  initialCreatedDrop?: CreateDropResponse | null;
+  onInitialCreatedConsumed?: () => void;
   onSentToWorkspace?: (fileId: number) => void;
 }
 
@@ -29,32 +33,46 @@ const FORMAT_OPTIONS: { id: DropFormat; label: string }[] = [
 ];
 
 const TTL_OPTIONS: { id: DropTtl; label: string }[] = [
+  { id: '15m-burn', label: 'Burn after 1 download / 15 min (Print-Shop)' },
+  { id: '15m', label: '15 minutes' },
   { id: '1h', label: '1 hour' },
   { id: '24h', label: '24 hours' },
   { id: '7d', label: '7 days' },
-  { id: 'burn', label: 'Burn after read' },
+  { id: 'burn', label: 'Burn after 1 download (24h max)' },
 ];
 
 const MAX_TEXT_BYTES = 512 * 1024;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const ACCEPT_ATTR = '.pdf,.docx,.doc,.xlsx,.xls,.pptx,.ppt,.csv,.tsv,.png,.jpg,.jpeg,.webp,.txt,.md,.json,.zip';
 
-export function ProtectedTextPage({ initialCode, onSentToWorkspace }: ProtectedTextPageProps) {
+export function ProtectedTextPage({
+  initialCode,
+  initialCreatedDrop,
+  onInitialCreatedConsumed,
+  onSentToWorkspace,
+}: ProtectedTextPageProps) {
   const [mode, setMode] = useState<'create' | 'open'>(initialCode ? 'open' : 'create');
   const [sendKind, setSendKind] = useState<'text' | 'file'>('text');
 
   // Create state
   const [title, setTitle] = useState('');
   const [format, setFormat] = useState<DropFormat>('txt');
-  const [ttl, setTtl] = useState<DropTtl>('24h');
+  const [ttl, setTtl] = useState<DropTtl>('15m-burn');
   const [passphrase, setPassphrase] = useState('');
   const [content, setContent] = useState('');
   const [pickedFile, setPickedFile] = useState<File | null>(null);
   const [draggingFile, setDraggingFile] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Print-Shop Pre-Flight options (for PDFs)
+  const [printPreflightEnabled, setPrintPreflightEnabled] = useState(false);
+  const [preflightGrayscale, setPreflightGrayscale] = useState(true);
+  const [preflightNUp, setPreflightNUp] = useState<1 | 2 | 4>(1);
+  const [preflightSummary, setPreflightSummary] = useState<string | null>(null);
+
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState<CreateDropResponse | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -77,6 +95,45 @@ export function ProtectedTextPage({ initialCode, onSentToWorkspace }: ProtectedT
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialCode]);
+
+  useEffect(() => {
+    if (initialCreatedDrop) {
+      setMode('create');
+      setCreated(initialCreatedDrop);
+      setCreateError(null);
+      setPreflightSummary(null);
+      onInitialCreatedConsumed?.();
+    }
+  }, [initialCreatedDrop, onInitialCreatedConsumed]);
+
+  const shareBase =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+      ? window.location.origin
+      : 'https://workpilotwp.in';
+  const shareUrl = created ? `${shareBase}/d/${created.code}` : '';
+
+  useEffect(() => {
+    if (!created || !shareUrl) {
+      setQrDataUrl(null);
+      return;
+    }
+    let active = true;
+    void QRCode.toDataURL(shareUrl, {
+      width: 200,
+      margin: 1,
+      color: { dark: '#171717', light: '#ffffff' },
+    })
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch(() => {
+        if (active) setQrDataUrl(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [created, shareUrl]);
 
   const byteCount = new TextEncoder().encode(content).length;
   const textOverLimit = byteCount > MAX_TEXT_BYTES;
@@ -109,9 +166,14 @@ export function ProtectedTextPage({ initialCode, onSentToWorkspace }: ProtectedT
     setPickedFile(file);
   }
 
+  const isPickedPdf =
+    pickedFile !== null &&
+    (pickedFile.type === 'application/pdf' || /\.pdf$/i.test(pickedFile.name));
+
   async function handleCreate() {
     setCreateError(null);
     setCreated(null);
+    setPreflightSummary(null);
 
     if (sendKind === 'text') {
       if (!content.trim()) {
@@ -142,14 +204,30 @@ export function ProtectedTextPage({ initialCode, onSentToWorkspace }: ProtectedT
         setCreateError('Choose a file (PDF, Word, Excel, PPT, Image, ZIP) up to 5 MB.');
         return;
       }
-      if (fileOverLimit) {
+      if (fileOverLimit && !(isPickedPdf && printPreflightEnabled)) {
         setCreateError(`File exceeds the ${formatBytes(MAX_FILE_BYTES)} limit.`);
         return;
       }
       setCreating(true);
       try {
-        const res = await createFileDrop(pickedFile, {
-          title: title.trim() || undefined,
+        let uploadCandidate = pickedFile;
+        if (isPickedPdf && printPreflightEnabled && (preflightGrayscale || preflightNUp > 1)) {
+          uploadCandidate = await applyPrintPreflight(pickedFile, {
+            grayscale: preflightGrayscale,
+            nUp: preflightNUp,
+          });
+          setPreflightSummary(
+            `Print-Shop Pre-Flight applied: ${formatBytes(pickedFile.size)} → ${formatBytes(uploadCandidate.size)}` +
+              `${preflightGrayscale ? ' · B&W ink-saver' : ''}` +
+              `${preflightNUp > 1 ? ` · ${preflightNUp}-up layout` : ''}`,
+          );
+          if (uploadCandidate.size > MAX_FILE_BYTES) {
+            setCreateError(`Pre-flighted PDF (${formatBytes(uploadCandidate.size)}) still exceeds 5 MB.`);
+            return;
+          }
+        }
+        const res = await createFileDrop(uploadCandidate, {
+          title: title.trim() || uploadCandidate.name,
           passphrase: passphrase.trim() || undefined,
           ttl,
         });
@@ -165,7 +243,7 @@ export function ProtectedTextPage({ initialCode, onSentToWorkspace }: ProtectedT
   async function runCheck(rawCode?: string) {
     const code = (rawCode ?? lookupCode).trim();
     if (!code) {
-      setOpenError('Enter a Quick Drop code (for example WP-7K4M-9X).');
+      setOpenError('Enter a 6-digit Quick Drop code (or legacy WP-XXXX-XX code).');
       return;
     }
     setOpenError(null);
@@ -259,7 +337,6 @@ export function ProtectedTextPage({ initialCode, onSentToWorkspace }: ProtectedT
     }
   }
 
-  const shareUrl = created ? `${window.location.origin}${created.sharePath}` : '';
   const canCreate = sendKind === 'text' ? content.trim().length > 0 && !textOverLimit : pickedFile !== null && !fileOverLimit;
 
   return (
@@ -437,11 +514,59 @@ export function ProtectedTextPage({ initialCode, onSentToWorkspace }: ProtectedT
                 <div className="flex justify-end">
                   <button
                     type="button"
-                    onClick={() => setPickedFile(null)}
+                    onClick={() => {
+                      setPickedFile(null);
+                      setPrintPreflightEnabled(false);
+                      setPreflightSummary(null);
+                    }}
                     className="font-mono-wp text-xs font-bold underline"
                   >
                     Clear file
                   </button>
+                </div>
+              )}
+
+              {isPickedPdf && (
+                <div className="space-y-3 border-2 border-[#171717] bg-[#fffdf5] p-3.5">
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold">
+                    <input
+                      type="checkbox"
+                      checked={printPreflightEnabled}
+                      onChange={(e) => setPrintPreflightEnabled(e.target.checked)}
+                      className="h-4 w-4 accent-[#171717]"
+                    />
+                    Print-Shop Pre-Flight (prepare PDF before sending)
+                  </label>
+                  {printPreflightEnabled && (
+                    <div className="flex flex-wrap items-center gap-4 pt-1">
+                      <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold">
+                        <input
+                          type="checkbox"
+                          checked={preflightGrayscale}
+                          onChange={(e) => setPreflightGrayscale(e.target.checked)}
+                          className="h-4 w-4 accent-[#171717]"
+                        />
+                        B&amp;W ink-saver
+                      </label>
+                      <div className="inline-flex items-center gap-2">
+                        <span className="font-mono-wp text-[11px] font-bold uppercase">Layout:</span>
+                        <div className="inline-flex border-2 border-[#171717] bg-white">
+                          {([1, 2, 4] as (1 | 2 | 4)[]).map((n, idx) => (
+                            <button
+                              key={n}
+                              type="button"
+                              onClick={() => setPreflightNUp(n)}
+                              className={`font-mono-wp px-2.5 py-1 text-[11px] font-bold ${
+                                idx > 0 ? 'border-l-2 border-[#171717]' : ''
+                              } ${preflightNUp === n ? 'bg-[#171717] text-[#ffdf38]' : 'hover:bg-neutral-100'}`}
+                            >
+                              {n === 1 ? '1-up' : `${n}-up`}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -504,46 +629,77 @@ export function ProtectedTextPage({ initialCode, onSentToWorkspace }: ProtectedT
           </button>
 
           {created && (
-            <div className="space-y-3 border-[3px] border-[#171717] bg-[#ceff75] p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="font-mono-wp text-[10px] font-bold uppercase tracking-wider">
-                    Your retrieval code
-                  </p>
-                  <p className="font-mono-wp mt-0.5 text-2xl font-bold tracking-widest">
+            <div className="space-y-4 border-[3px] border-[#171717] bg-[#ceff75] p-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-mono-wp text-[10px] font-bold uppercase tracking-wider">
+                      Your 6-digit retrieval code
+                    </p>
+                    <span
+                      className={`font-mono-wp border-2 border-[#171717] px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        created.burnAfterRead ? 'bg-[#ff8d63]' : 'bg-[#ffdf38]'
+                      }`}
+                    >
+                      {created.burnAfterRead
+                        ? 'Burn after 1 download'
+                        : 'Auto-expires'}
+                    </span>
+                  </div>
+                  <p className="font-mono-wp text-4xl font-bold tracking-[0.2em]">
                     {created.code}
                   </p>
+                  <p className="font-mono-wp break-all text-xs font-bold underline">
+                    {shareUrl}
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => void copyText('code', created.code)}
+                      className="wp-btn wp-btn-secondary py-2 text-xs"
+                    >
+                      {copiedKey === 'code' ? 'Copied!' : 'Copy Code'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void copyText('link', shareUrl)}
+                      className="wp-btn wp-btn-secondary py-2 text-xs"
+                    >
+                      {copiedKey === 'link' ? 'Copied!' : 'Copy Share Link'}
+                    </button>
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void copyText('code', created.code)}
-                    className="wp-btn wp-btn-secondary py-2 text-xs"
-                  >
-                    {copiedKey === 'code' ? 'Copied!' : 'Copy Code'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void copyText('link', shareUrl)}
-                    className="wp-btn wp-btn-secondary py-2 text-xs"
-                  >
-                    {copiedKey === 'link' ? 'Copied!' : 'Copy Link'}
-                  </button>
-                </div>
+
+                {qrDataUrl && (
+                  <div className="shrink-0 border-[3px] border-[#171717] bg-white p-2 text-center shadow-[4px_4px_0_#171717]">
+                    <img
+                      src={qrDataUrl}
+                      alt={`QR code for ${shareUrl}`}
+                      className="h-32 w-32"
+                    />
+                    <p className="font-mono-wp mt-1 text-[10px] font-bold uppercase">
+                      Scan at Print Shop
+                    </p>
+                  </div>
+                )}
               </div>
+
+              {preflightSummary && (
+                <div className="font-mono-wp border-2 border-[#171717] bg-white px-3 py-1.5 text-[11px] font-bold">
+                  {preflightSummary}
+                </div>
+              )}
+
               <div className="font-mono-wp flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium">
                 <span>{created.filename}</span>
                 <span>{formatBytes(created.sizeBytes)}</span>
                 <span>{created.encrypted ? 'AES-256 encrypted' : 'Stored safely'}</span>
                 <span>
                   {created.burnAfterRead
-                    ? 'Burn after 1 access'
+                    ? `1 download max · expires ${new Date(created.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
                     : `Expires ${new Date(created.expiresAt).toLocaleString()}`}
                 </span>
               </div>
-              <p className="font-mono-wp break-all text-[10px] text-neutral-800">
-                SHA-256: {created.sha256}
-              </p>
               {created.privacyWarnings && created.privacyWarnings.length > 0 && (
                 <div className="space-y-1 border-2 border-[#171717] bg-[#ffdf38] px-3 py-2 text-xs font-semibold">
                   <p className="font-mono-wp text-[10px] font-bold uppercase">Privacy Check</p>
@@ -572,7 +728,7 @@ export function ProtectedTextPage({ initialCode, onSentToWorkspace }: ProtectedT
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') void runCheck();
                 }}
-                placeholder="WP-7K4M-9X"
+                placeholder="482910 or WP-7K4M-9X"
                 className="wp-input font-mono-wp mt-1 font-bold tracking-wider uppercase"
               />
             </div>
@@ -620,10 +776,6 @@ export function ProtectedTextPage({ initialCode, onSentToWorkspace }: ProtectedT
                     : `Expires ${new Date(meta.expiresAt).toLocaleDateString()}`}
                 </span>
               </div>
-
-              <p className="font-mono-wp break-all text-[10px] text-neutral-600">
-                SHA-256: {meta.sha256}
-              </p>
 
               {meta.encrypted && (
                 <div>
@@ -704,10 +856,6 @@ export function ProtectedTextPage({ initialCode, onSentToWorkspace }: ProtectedT
               <pre className="font-mono-wp max-h-[360px] overflow-auto border-2 border-[#171717] bg-[#fffdf5] p-4 text-xs whitespace-pre-wrap break-words">
                 {opened.content}
               </pre>
-
-              <p className="font-mono-wp break-all text-[10px] text-neutral-600">
-                SHA-256: {opened.sha256}
-              </p>
 
               <div className="flex flex-wrap gap-3">
                 <button

@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import type { BudgetEstimate, WorkflowPlan } from '../types';
+import type { BudgetEstimate, PlanNode, WorkflowPlan } from '../types';
 
 interface WorkflowPreviewProps {
   plan: WorkflowPlan;
   budget?: BudgetEstimate | null;
   executing: boolean;
-  onExecute: () => void;
+  autoRun?: boolean;
+  onToggleAutoRun?: (next: boolean) => void;
+  onExecute: (editedPlan?: WorkflowPlan) => void;
   onDiscard: () => void;
   onOpenTool?: (toolName: string) => void;
 }
@@ -14,22 +16,61 @@ export function WorkflowPreview({
   plan,
   budget,
   executing,
+  autoRun = false,
+  onToggleAutoRun,
   onExecute,
   onDiscard,
   onOpenTool,
 }: WorkflowPreviewProps) {
+  const [nodes, setNodes] = useState<PlanNode[]>(plan.nodes);
+  const [removedStack, setRemovedStack] = useState<PlanNode[]>([]);
+  const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
   const [missingValues, setMissingValues] = useState<Record<string, string>>({});
   const [showRationale, setShowRationale] = useState(false);
+
   const missing = plan.missingParams ?? [];
   const rationale = plan.rationale ?? [];
-  const slots = plan.slots ?? [];
   const hasUnfilled = missing.some((m) => !(missingValues[m.param] ?? '').trim());
+
+  function updateNodeParam(nodeId: string, key: string, value: string | number) {
+    setNodes((prev) =>
+      prev.map((n) =>
+        n.id === nodeId
+          ? { ...n, params: { ...n.params, [key]: value } }
+          : n,
+      ),
+    );
+  }
+
+  function undoLastStep() {
+    if (nodes.length <= 1) return;
+    const removed = nodes[nodes.length - 1];
+    setRemovedStack((s) => [...s, removed]);
+    setNodes((prev) => prev.slice(0, -1));
+  }
+
+  function restoreLastStep() {
+    if (removedStack.length === 0) return;
+    const item = removedStack[removedStack.length - 1];
+    setRemovedStack((s) => s.slice(0, -1));
+    setNodes((prev) => [...prev, item]);
+  }
+
+  function runCurrent() {
+    const last = nodes[nodes.length - 1];
+    const nextPlan: WorkflowPlan = {
+      ...plan,
+      nodes,
+      finalOutputs: last ? [`step:${last.id}.output[0]`] : plan.finalOutputs,
+    };
+    onExecute(nextPlan);
+  }
 
   return (
     <div className="wp-card overflow-hidden">
       <div className="flex flex-wrap items-center gap-2 border-b-[3px] border-[#171717] bg-[#c4adff] px-4 py-2.5">
         <span className="font-mono-wp text-[11px] font-bold uppercase">
-          Plan · {plan.nodes.length} step{plan.nodes.length === 1 ? '' : 's'}
+          Review Plan · {nodes.length} step{nodes.length === 1 ? '' : 's'}
         </span>
         {budget && (
           <span
@@ -37,11 +78,6 @@ export function WorkflowPreview({
             title={budget.advice}
           >
             ~{budget.estimatedPeakMb} MB · {(budget.estimatedDurationMs / 1000).toFixed(1)}s
-          </span>
-        )}
-        {plan.requiresApproval && (
-          <span className="font-mono-wp border border-[#171717] bg-[#ffdf38] px-1.5 py-0.5 text-[10px] font-bold uppercase">
-            Approval required
           </span>
         )}
         {typeof plan.confidence === 'number' && (
@@ -52,66 +88,184 @@ export function WorkflowPreview({
       </div>
 
       <div className="space-y-4 p-5">
-        <h3 className="text-xl font-bold tracking-tight">{plan.title}</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-xl font-bold tracking-tight">{plan.title}</h3>
+          <div className="flex items-center gap-1.5">
+            {nodes.length > 1 && (
+              <button
+                type="button"
+                onClick={undoLastStep}
+                className="font-mono-wp border border-[#171717] bg-white px-2.5 py-1 text-[10px] font-bold hover:bg-[#ffdf38]"
+              >
+                ↶ Undo last step
+              </button>
+            )}
+            {removedStack.length > 0 && (
+              <button
+                type="button"
+                onClick={restoreLastStep}
+                className="font-mono-wp border border-[#171717] bg-[#ceff75] px-2.5 py-1 text-[10px] font-bold"
+              >
+                Restore step
+              </button>
+            )}
+          </div>
+        </div>
 
+        {/* Compact editable step pills */}
         <ol className="space-y-2">
-          {plan.nodes.map((node, index) => (
-            <li
-              key={node.id}
-              className="flex flex-wrap items-center justify-between gap-3 border-2 border-[#171717] bg-[#fffdf5] px-3 py-2.5"
-            >
-              <div className="flex min-w-0 flex-1 items-center gap-3">
-                <span className="font-mono-wp flex h-6 w-6 shrink-0 items-center justify-center border-2 border-[#171717] bg-[#ffdf38] text-xs font-bold">
-                  {index + 1}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-bold">{node.label}</p>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                    {node.dependsOn.length > 0 && (
-                      <span className="font-mono-wp text-[10px] text-neutral-500">
-                        after {node.dependsOn.join(', ')}
-                      </span>
+          {nodes.map((node, index) => {
+            const isEditing = editingNodeId === node.id;
+            const hasInlineTweaks =
+              node.tool === 'delete_pdf_pages' ||
+              node.tool === 'rotate_pdf' ||
+              node.tool === 'watermark_pdf' ||
+              node.tool === 'insert_pdf' ||
+              node.tool === 'compress_pdf_target';
+
+            return (
+              <li
+                key={node.id}
+                className="space-y-2 border-2 border-[#171717] bg-[#fffdf5] px-3 py-2.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <span className="font-mono-wp flex h-6 w-6 shrink-0 items-center justify-center border-2 border-[#171717] bg-[#ffdf38] text-xs font-bold">
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold">{node.label}</p>
+                      <span className="font-mono-wp text-[10px] text-neutral-500">{node.tool}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {hasInlineTweaks && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingNodeId(isEditing ? null : node.id)}
+                        className="font-mono-wp border border-[#171717] bg-white px-2 py-0.5 text-[10px] font-bold hover:bg-[#ffdf38]"
+                      >
+                        {isEditing ? 'Done' : 'Tweak'}
+                      </button>
                     )}
-                    {node.assertions && node.assertions.length > 0 && (
-                      <span className="font-mono-wp border border-[#171717]/40 bg-[#ceff75]/50 px-1.5 py-0.2 text-[9px] font-bold">
-                        Gate: {node.assertions[0].description || node.assertions[0].metric}
-                      </span>
+                    {onOpenTool && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenTool(node.tool)}
+                        className="font-mono-wp border border-[#171717] bg-white px-2 py-0.5 text-[10px] font-bold hover:bg-[#ceff75]"
+                      >
+                        Tools
+                      </button>
                     )}
                   </div>
                 </div>
-              </div>
-              {onOpenTool && (
-                <button
-                  type="button"
-                  onClick={() => onOpenTool(node.tool)}
-                  className="font-mono-wp border border-[#171717] bg-white px-2 py-0.5 text-[10px] font-bold hover:bg-[#ffdf38]"
-                >
-                  Open in Tools
-                </button>
-              )}
-            </li>
-          ))}
-        </ol>
 
-        {slots.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {slots.map((slot, i) => (
-              <span
-                key={`${slot.name}-${i}`}
-                title={slot.reason}
-                className={`font-mono-wp border border-[#171717] px-2 py-0.5 text-[10px] font-bold ${
-                  slot.status === 'explicit'
-                    ? 'bg-[#ceff75]'
-                    : slot.status === 'missing'
-                      ? 'bg-[#ff8d63]'
-                      : 'bg-[#ffdf38]/70'
-                }`}
-              >
-                {slot.name}: {slot.value || 'missing'} ({slot.status})
-              </span>
-            ))}
-          </div>
-        )}
+                {/* Inline parameter tweaks */}
+                {isEditing && (
+                  <div className="grid gap-2 border-t border-neutral-300 pt-2 sm:grid-cols-3">
+                    {node.tool === 'delete_pdf_pages' && (
+                      <label className="text-[11px] font-bold">
+                        Pages (e.g. last, first, 2-4, 1,3)
+                        <input
+                          type="text"
+                          value={String(node.params?.pages ?? 'last')}
+                          onChange={(e) => updateNodeParam(node.id, 'pages', e.target.value)}
+                          className="wp-input mt-1 py-1 text-xs"
+                        />
+                      </label>
+                    )}
+                    {node.tool === 'insert_pdf' && (
+                      <label className="text-[11px] font-bold">
+                        Insert after page
+                        <input
+                          type="text"
+                          value={String(node.params?.afterPage ?? 'last')}
+                          onChange={(e) => updateNodeParam(node.id, 'afterPage', e.target.value)}
+                          className="wp-input mt-1 py-1 text-xs"
+                        />
+                      </label>
+                    )}
+                    {node.tool === 'rotate_pdf' && (
+                      <>
+                        <label className="text-[11px] font-bold">
+                          Angle
+                          <select
+                            value={String(node.params?.degrees ?? 90)}
+                            onChange={(e) => updateNodeParam(node.id, 'degrees', Number(e.target.value))}
+                            className="wp-input mt-1 py-1 text-xs"
+                          >
+                            <option value="90">90° clockwise</option>
+                            <option value="180">180° flip</option>
+                            <option value="270">90° counter-clockwise</option>
+                          </select>
+                        </label>
+                        <label className="text-[11px] font-bold">
+                          Pages (all, last, 1-3)
+                          <input
+                            type="text"
+                            value={String(node.params?.pages ?? 'all')}
+                            onChange={(e) => updateNodeParam(node.id, 'pages', e.target.value)}
+                            className="wp-input mt-1 py-1 text-xs"
+                          />
+                        </label>
+                      </>
+                    )}
+                    {node.tool === 'watermark_pdf' && (
+                      <>
+                        <label className="text-[11px] font-bold">
+                          Text
+                          <input
+                            type="text"
+                            value={String(node.params?.text ?? 'CONFIDENTIAL')}
+                            onChange={(e) => updateNodeParam(node.id, 'text', e.target.value)}
+                            className="wp-input mt-1 py-1 text-xs"
+                          />
+                        </label>
+                        <label className="text-[11px] font-bold">
+                          Position
+                          <select
+                            value={String(node.params?.position ?? 'diagonal')}
+                            onChange={(e) => updateNodeParam(node.id, 'position', e.target.value)}
+                            className="wp-input mt-1 py-1 text-xs"
+                          >
+                            <option value="diagonal">Diagonal</option>
+                            <option value="center">Center</option>
+                            <option value="top">Top</option>
+                            <option value="bottom">Bottom</option>
+                          </select>
+                        </label>
+                        <label className="text-[11px] font-bold">
+                          Pages
+                          <input
+                            type="text"
+                            value={String(node.params?.pages ?? 'all')}
+                            onChange={(e) => updateNodeParam(node.id, 'pages', e.target.value)}
+                            className="wp-input mt-1 py-1 text-xs"
+                          />
+                        </label>
+                      </>
+                    )}
+                    {node.tool === 'compress_pdf_target' && (
+                      <label className="text-[11px] font-bold">
+                        Target size (bytes)
+                        <input
+                          type="number"
+                          value={String(node.params?.maxSizeBytes ?? 4194304)}
+                          onChange={(e) => {
+                            const val = Number(e.target.value) || 4194304;
+                            updateNodeParam(node.id, 'maxSizeBytes', val);
+                            updateNodeParam(node.id, 'targetBytes', val);
+                          }}
+                          className="wp-input mt-1 py-1 text-xs"
+                        />
+                      </label>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
 
         {rationale.length > 0 && (
           <div>
@@ -123,7 +277,7 @@ export function WorkflowPreview({
               {showRationale ? 'Hide why this plan' : 'Why this plan?'}
             </button>
             {showRationale && (
-              <ul className="mt-2 space-y-1 border-2 border-[#171717] bg-white p-3 text-xs">
+              <ul className="mt-2 space-y-1 border border-neutral-300 bg-white p-3 text-xs">
                 {rationale.map((r, i) => (
                   <li key={`${r.nodeId}-${i}`}>
                     <strong className="font-mono-wp">{r.tool}:</strong> {r.reason}
@@ -135,32 +289,33 @@ export function WorkflowPreview({
         )}
 
         {missing.length > 0 && (
-          <div className="space-y-3 border-2 border-[#171717] bg-[#ffdf38]/40 p-3.5">
-            <p className="font-mono-wp text-[11px] font-bold uppercase">
-              Quick input needed — open in Tools to finish securely
-            </p>
+          <div className="space-y-2 border-2 border-[#171717] bg-[#ffdf38]/50 p-3.5">
+            <p className="font-mono-wp text-[11px] font-bold uppercase">Clarification needed</p>
             {missing.map((m) => (
               <div key={`${m.nodeId}-${m.param}`}>
                 <label className="block text-xs font-bold">{m.label}</label>
-                <input
-                  type={m.type === 'password' ? 'password' : 'text'}
-                  value={missingValues[m.param] ?? ''}
-                  placeholder={m.hint}
-                  onChange={(e) =>
-                    setMissingValues((prev) => ({ ...prev, [m.param]: e.target.value }))
-                  }
-                  className="wp-input mt-1 py-1.5 text-sm"
-                />
+                <p className="text-[11px] text-neutral-700">{m.hint}</p>
+                {m.type === 'password' && (
+                  <input
+                    type="password"
+                    value={missingValues[m.param] ?? ''}
+                    placeholder={m.hint}
+                    onChange={(e) =>
+                      setMissingValues((prev) => ({ ...prev, [m.param]: e.target.value }))
+                    }
+                    className="wp-input mt-1 py-1.5 text-sm"
+                  />
+                )}
               </div>
             ))}
           </div>
         )}
 
-        <div className="flex flex-wrap gap-3 pt-1">
-          {missing.length > 0 && onOpenTool ? (
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          {missing.length > 0 && missing[0].type === 'password' && onOpenTool ? (
             <button
               type="button"
-              onClick={() => onOpenTool(plan.nodes[0]?.tool ?? 'merge_pdf')}
+              onClick={() => onOpenTool(nodes[0]?.tool ?? 'merge_pdf')}
               className="wp-btn wp-btn-primary"
             >
               Finish in Tools →
@@ -168,11 +323,11 @@ export function WorkflowPreview({
           ) : (
             <button
               type="button"
-              disabled={executing || hasUnfilled}
-              onClick={onExecute}
+              disabled={executing || nodes.length === 0 || (missing.some((m) => m.type === 'password') && hasUnfilled)}
+              onClick={runCurrent}
               className="wp-btn wp-btn-lime"
             >
-              {executing ? 'Starting…' : 'Approve & Execute'}
+              {executing ? 'Running…' : 'Run Workflow'}
             </button>
           )}
           <button
@@ -183,6 +338,18 @@ export function WorkflowPreview({
           >
             Edit Prompt
           </button>
+
+          {onToggleAutoRun && (
+            <label className="ml-auto inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold">
+              <input
+                type="checkbox"
+                checked={autoRun}
+                onChange={(e) => onToggleAutoRun(e.target.checked)}
+                className="h-4 w-4 accent-[#171717]"
+              />
+              Auto-run
+            </label>
+          )}
         </div>
       </div>
     </div>

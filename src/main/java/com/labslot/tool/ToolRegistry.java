@@ -20,6 +20,7 @@ public class ToolRegistry {
     private static final List<String> POPULARITY_ORDER = List.of(
             // Top everyday PDF
             "merge_pdf",
+            "insert_pdf",
             "compress_pdf_target",
             "compress_pdf",
             "images_to_pdf",

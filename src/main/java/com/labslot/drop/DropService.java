@@ -72,8 +72,7 @@ public class DropService {
             @Value("${app.drop.max-payload-bytes:524288}") long maxPayloadBytes,
             @Value("${app.drop.max-file-bytes:5242880}") long maxFileBytes,
             @Value("${app.drop.max-total-storage-bytes:104857600}") long maxTotalStorageBytes,
-            @Value("${app.storage.ttl-minutes:120}") long fileTtlMinutes
-    ) {
+            @Value("${app.storage.ttl-minutes:120}") long fileTtlMinutes) {
         this.dropRepository = dropRepository;
         this.storageService = storageService;
         this.cryptoService = cryptoService;
@@ -103,7 +102,8 @@ public class DropService {
         String baseName = cleanTitle != null
                 ? FilenameSanitizer.stripExtension(FilenameSanitizer.sanitize(cleanTitle, "quick-drop"))
                 : "quick-drop";
-        String filename = FilenameSanitizer.sanitize(baseName + "." + format.extension(), "quick-drop." + format.extension());
+        String filename = FilenameSanitizer.sanitize(baseName + "." + format.extension(),
+                "quick-drop." + format.extension());
 
         return persistDrop(
                 creatorWorkspaceId,
@@ -115,8 +115,7 @@ public class DropService {
                 format.extension(),
                 format.mimeType(),
                 request.passphrase(),
-                request.ttl()
-        );
+                request.ttl());
     }
 
     @Transactional
@@ -125,8 +124,7 @@ public class DropService {
             MultipartFile file,
             String title,
             String passphrase,
-            String ttl
-    ) {
+            String ttl) {
         if (file == null || file.isEmpty()) {
             throw new BadRequestException("Please choose a non-empty file to share");
         }
@@ -166,8 +164,7 @@ public class DropService {
                     detected.extension(),
                     detected.mimeType(),
                     passphrase,
-                    ttl
-            );
+                    ttl);
         } catch (IOException ex) {
             throw new BadRequestException("Failed to read uploaded file '" + safeName + "'");
         } finally {
@@ -182,8 +179,7 @@ public class DropService {
             String originalFilename,
             String mimeType,
             String passphrase,
-            String ttl
-    ) {
+            String ttl) {
         String safeName = FilenameSanitizer.sanitize(originalFilename, "output.bin");
         long actualSize;
         byte[] rawBytes;
@@ -217,8 +213,7 @@ public class DropService {
                 ext,
                 mimeType,
                 passphrase,
-                ttl != null && !ttl.isBlank() ? ttl : "24h"
-        );
+                ttl != null && !ttl.isBlank() ? ttl : "24h");
     }
 
     @Transactional(readOnly = true)
@@ -244,8 +239,7 @@ public class DropService {
                 drop.getMaxReads() != null && drop.getMaxReads() == 1,
                 drop.remainingReads(),
                 drop.getExpiresAt(),
-                drop.getCreatedAt()
-        );
+                drop.getCreatedAt());
     }
 
     @Transactional
@@ -279,8 +273,7 @@ public class DropService {
                 drop.getMaxReads() != null && drop.getMaxReads() == 1,
                 drop.remainingReads(),
                 drop.getExpiresAt(),
-                actionToken
-        );
+                actionToken);
     }
 
     @Transactional
@@ -317,15 +310,13 @@ public class DropService {
             String rawCode,
             String passphrase,
             String actionToken,
-            String rateKey
-    ) {
+            String rateKey) {
         DownloadedDrop dropData = download(rawCode, passphrase, actionToken, rateKey);
         workspaceService.getOrCreate(workspaceId);
 
         StorageService.StoredObject stored = storageService.store(
                 workspaceId,
-                new ByteArrayInputStream(dropData.bytes())
-        );
+                new ByteArrayInputStream(dropData.bytes()));
 
         try {
             Path storedPath = storageService.resolvePath(stored.storageKey());
@@ -341,8 +332,7 @@ public class DropService {
                     stored.storageKey(),
                     "{\"source\":\"quick-drop\"}",
                     now.plus(fileTtl),
-                    now
-            );
+                    now);
             return FileResponse.from(uploadedFileRepository.save(file));
         } catch (RuntimeException ex) {
             storageService.delete(stored.storageKey());
@@ -383,8 +373,7 @@ public class DropService {
             String extension,
             String mimeType,
             String passphrase,
-            String ttl
-    ) {
+            String ttl) {
         Instant now = Instant.now();
         long activeBytes = dropRepository.sumActiveBytes(now);
         if (activeBytes + rawBytes.length > maxTotalStorageBytes) {
@@ -424,8 +413,7 @@ public class DropService {
                 encoded.ivB64(),
                 expiresAt,
                 ttlOption.maxReads(),
-                now
-        );
+                now);
 
         try {
             dropRepository.save(entity);
@@ -441,7 +429,7 @@ public class DropService {
 
         return new CreateDropResponse(
                 rawCode,
-                "/?tab=drop&code=" + rawCode,
+                "/d/" + rawCode,
                 entity.getTitle(),
                 entity.getFilename(),
                 entity.getFormat(),
@@ -454,8 +442,7 @@ public class DropService {
                 entity.getMaxReads(),
                 entity.getExpiresAt(),
                 entity.getCreatedAt(),
-                privacyWarnings
-        );
+                privacyWarnings);
     }
 
     private ProtectedTextDrop requireAvailableDrop(String codeHash, Instant now) {
@@ -480,8 +467,7 @@ public class DropService {
                 drop.isEncrypted(),
                 drop.getKdfSalt(),
                 drop.getCipherIv(),
-                passphrase
-        );
+                passphrase);
     }
 
     private String generateUniqueCode() {

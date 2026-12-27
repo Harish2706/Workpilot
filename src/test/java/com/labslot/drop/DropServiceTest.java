@@ -113,7 +113,8 @@ class DropServiceTest {
                 new CreateDropRequest("# Release Notes\nAll green.", "release", "md", "secret123", "24h")
         );
 
-        assertThat(created.code()).matches("WP-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{2}");
+        assertThat(created.code()).matches("\\d{6}");
+        assertThat(created.sharePath()).isEqualTo("/d/" + created.code());
         assertThat(created.dropKind()).isEqualTo("TEXT");
         assertThat(created.encrypted()).isTrue();
         assertThat(created.filename()).isEqualTo("release.md");
@@ -188,7 +189,8 @@ class DropServiceTest {
                 null,
                 "24h"
         );
-        assertThat(created.code()).startsWith("WP-");
+        assertThat(created.code()).matches("\\d{6}");
+        assertThat(created.sharePath()).isEqualTo("/d/" + created.code());
         assertThat(created.dropKind()).isEqualTo("TEXT"); // compressible text stays previewable
         RetrieveDropResponse opened = dropService.retrieve(created.code(), null, "ip-share");
         assertThat(opened.content()).isEqualTo("Instant share output!");

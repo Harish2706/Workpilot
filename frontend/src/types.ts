@@ -205,7 +205,7 @@ export interface ApiErrorBody {
 }
 
 export type DropFormat = 'txt' | 'md' | 'json' | 'csv';
-export type DropTtl = '1h' | '24h' | '7d' | 'burn';
+export type DropTtl = '15m' | '15m-burn' | '1h' | '24h' | '7d' | 'burn';
 
 export interface CreateDropPayload {
   content: string;

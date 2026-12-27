@@ -37,7 +37,8 @@ public class RotatePdfTool implements WorkPilotTool {
             1,
             1,
             List.of(
-                    new ToolDescriptor.ParamSpec("degrees", "number", "Degrees (90, 180, 270)", false, 90, "Clockwise rotation angle.")
+                    new ToolDescriptor.ParamSpec("degrees", "number", "Degrees (90, 180, 270)", false, 90, "Clockwise rotation angle (use 270 for 90° counter-clockwise)."),
+                    new ToolDescriptor.ParamSpec("pages", "string", "Pages (optional, e.g. 'all', '1,3', 'last')", false, "all", "Leave as 'all' to rotate every page.")
             ),
             "Rotated PDF file"
     );
@@ -69,9 +70,11 @@ public class RotatePdfTool implements WorkPilotTool {
     public ToolResult execute(ToolExecutionContext context) throws Exception {
         ToolInput input = context.inputs().get(0);
         int degrees = context.intParam("degrees", 90);
+        degrees = ((degrees % 360) + 360) % 360;
         if (!ALLOWED_ANGLES.contains(degrees)) {
             throw new BadRequestException("degrees must be 90, 180, or 270");
         }
+        String pagesSpec = context.stringParam("pages", "all");
         String outName = context.outputNameParam(
                 FilenameSanitizer.stripExtension(input.fileName()) + "_rotated.pdf",
                 ".pdf"
@@ -79,17 +82,25 @@ public class RotatePdfTool implements WorkPilotTool {
         Path outPath = context.workDir().resolve(outName);
 
         int pageCount;
+        int rotatedCount = 0;
         try (PDDocument doc = Loader.loadPDF(input.path().toFile())) {
-            for (PDPage page : doc.getPages()) {
-                context.checkCancelled();
-                page.setRotation((page.getRotation() + degrees) % 360);
-            }
             pageCount = doc.getNumberOfPages();
+            Set<Integer> targets = PageRangeResolver.resolve(
+                    (pagesSpec == null || pagesSpec.isBlank()) ? "all" : pagesSpec,
+                    pageCount
+            );
+            for (int p : targets) {
+                context.checkCancelled();
+                PDPage page = doc.getPage(p - 1);
+                page.setRotation((page.getRotation() + degrees) % 360);
+                rotatedCount++;
+            }
             doc.save(outPath.toFile());
         }
 
         Map<String, Object> meta = new LinkedHashMap<>();
         meta.put("pageCount", pageCount);
+        meta.put("rotatedPages", rotatedCount);
         meta.put("degrees", degrees);
         meta.put("sizeBytes", Files.size(outPath));
         return ToolResult.of(List.of(new ToolOutput(outPath, outName, FileTypeDetector.MIME_PDF, meta)), meta);

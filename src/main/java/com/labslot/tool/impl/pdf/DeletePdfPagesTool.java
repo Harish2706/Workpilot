@@ -77,7 +77,7 @@ public class DeletePdfPagesTool implements WorkPilotTool {
 
         try (PDDocument doc = Loader.loadPDF(input.path().toFile())) {
             originalCount = doc.getNumberOfPages();
-            Set<Integer> toRemove = new HashSet<>(parsePages(pagesSpec, originalCount));
+            Set<Integer> toRemove = new HashSet<>(PageRangeResolver.resolve(pagesSpec, originalCount));
 
             if (removeBlank) {
                 PDFTextStripper stripper = new PDFTextStripper();
@@ -115,33 +115,6 @@ public class DeletePdfPagesTool implements WorkPilotTool {
         meta.put("pageCount", originalCount - removedCount);
         meta.put("sizeBytes", Files.size(outPath));
         return ToolResult.of(List.of(new ToolOutput(outPath, outName, FileTypeDetector.MIME_PDF, meta)), meta);
-    }
-
-    private Set<Integer> parsePages(String spec, int totalPages) {
-        Set<Integer> result = new HashSet<>();
-        if (spec == null || spec.isBlank()) {
-            return result;
-        }
-        for (String token : spec.split(",")) {
-            String trimmed = token.trim();
-            if (trimmed.isEmpty()) continue;
-            if (trimmed.contains("-")) {
-                String[] parts = trimmed.split("-", 2);
-                int start = Integer.parseInt(parts[0].trim());
-                int end = Integer.parseInt(parts[1].trim());
-                if (start < 1 || end > totalPages || start > end) {
-                    throw new BadRequestException("Invalid page range '" + trimmed + "' for " + totalPages + "-page PDF");
-                }
-                for (int p = start; p <= end; p++) result.add(p);
-            } else {
-                int p = Integer.parseInt(trimmed);
-                if (p < 1 || p > totalPages) {
-                    throw new BadRequestException("Page " + p + " is out of range (1–" + totalPages + ")");
-                }
-                result.add(p);
-            }
-        }
-        return result;
     }
 
     private boolean isMostlyWhite(BufferedImage gray) {

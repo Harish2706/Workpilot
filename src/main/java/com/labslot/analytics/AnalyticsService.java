@@ -89,6 +89,9 @@ public class AnalyticsService {
         if (path.startsWith("/wp-ops-stats")) {
             return false;
         }
+        if (path.startsWith("/d/")) {
+            path = "/d/[redacted]";
+        }
         String referrerHost = extractReferrerHost(request != null ? request.referrer() : null);
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
 

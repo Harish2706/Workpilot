@@ -44,9 +44,11 @@ class AnalyticsServiceTest {
 
         assertThat(service.recordHit(new HitRequest("/forms?preset=internship", "https://t.co/xyz", "vid-1"), "1.2.3.4", ua)).isTrue();
         assertThat(service.recordHit(new HitRequest("/studio", "https://t.co/xyz", "vid-1"), "1.2.3.4", ua)).isTrue();
+        assertThat(service.recordHit(new HitRequest("/d/482910", "https://t.co/xyz", "vid-1"), "1.2.3.4", ua)).isTrue();
 
         verify(dailyRepo).upsertHit(any(LocalDate.class), eq("/forms"), eq(true));
         verify(dailyRepo).upsertHit(any(LocalDate.class), eq("/studio"), eq(false));
+        verify(dailyRepo).upsertHit(any(LocalDate.class), eq("/d/[redacted]"), eq(false));
     }
 
     @Test

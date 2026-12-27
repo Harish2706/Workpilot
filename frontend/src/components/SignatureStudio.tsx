@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, degrees } from 'pdf-lib';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { SignatureWhiteboard } from './SignatureWhiteboard';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
@@ -9,6 +10,7 @@ const SAVED_SIG_KEY = 'workpilot.savedSignature';
 
 type PageMode = 'last' | 'all' | 'custom';
 type InkColor = 'black' | 'blue' | 'original';
+type SigInputTab = 'draw' | 'type' | 'upload';
 
 interface CropBox {
   x: number;
@@ -78,6 +80,7 @@ function isolateLargestCluster(mask: Uint8Array, w: number, h: number): Uint8Arr
 }
 
 export function SignatureStudio() {
+  const [sigTab, setSigTab] = useState<SigInputTab>('draw');
   // Step 1: Source image + interactive crop before extraction
   const [sigFile, setSigFile] = useState<File | null>(null);
   const [sigImg, setSigImg] = useState<HTMLImageElement | null>(null);
@@ -119,6 +122,7 @@ export function SignatureStudio() {
   const [xRatio, setXRatio] = useState(0.60);
   const [yRatio, setYRatio] = useState(0.78);
   const [widthRatio, setWidthRatio] = useState(0.26);
+  const [placeRotation, setPlaceRotation] = useState(0);
   const [opacity, setOpacity] = useState(1);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -424,7 +428,14 @@ export function SignatureStudio() {
         const drawH = drawW * aspect;
         const drawX = width * xRatio;
         const drawY = Math.max(0, height - height * yRatio - drawH);
-        page.drawImage(embeddedPng, { x: drawX, y: drawY, width: drawW, height: drawH, opacity });
+        page.drawImage(embeddedPng, {
+          x: drawX,
+          y: drawY,
+          width: drawW,
+          height: drawH,
+          opacity,
+          rotate: degrees(-placeRotation),
+        });
       }
 
       const out = await pdfDoc.save();
@@ -443,16 +454,58 @@ export function SignatureStudio() {
     backgroundPosition: '0 0, 0 7px, 7px -7px, -7px 0',
   };
 
-  return (
-    <div className="grid gap-6 lg:grid-cols-[390px_1fr] lg:items-start">
+      return (
+    <div className="grid gap-6 lg:grid-cols-[400px_1fr] lg:items-start">
       <div className="space-y-4 border-2 border-[#171717] bg-white p-5">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-bold">1. Crop &amp; Extract</h2>
-            <p className="mt-0.5 text-xs text-neutral-600">
-              Drag the yellow box around your signature first, then adjust ink.
-            </p>
+        <div className="space-y-2.5">
+          <h2 className="text-lg font-bold">1. Create Signature</h2>
+          <div className="grid grid-cols-3 border-2 border-[#171717] bg-[#fffdf5]">
+            {(
+              [
+                ['draw', 'Draw'],
+                ['type', 'Type'],
+                ['upload', 'Upload'],
+              ] as [SigInputTab, string][]
+            ).map(([id, label], idx) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setSigTab(id)}
+                className={`py-1.5 text-xs font-bold ${
+                  idx > 0 ? 'border-l-2 border-[#171717]' : ''
+                } ${sigTab === id ? 'bg-[#ffdf38]' : 'hover:bg-neutral-100'}`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
+        </div>
+
+        {sigTab !== 'upload' ? (
+          <SignatureWhiteboard
+            mode={sigTab}
+            onExportPng={(url) => {
+              setSigDataUrl(url);
+              setSavedNotice('Signature ready — place it on your PDF.');
+              window.setTimeout(() => setSavedNotice(null), 2000);
+            }}
+            onSaveLocal={(url) => {
+              setSigDataUrl(url);
+              try {
+                window.localStorage.setItem(SAVED_SIG_KEY, url);
+                setSavedNotice('Saved locally in your browser.');
+                window.setTimeout(() => setSavedNotice(null), 2000);
+              } catch {
+                setError('Signature image too large to save locally.');
+              }
+            }}
+          />
+        ) : (
+        <>
+        <div className="flex items-start justify-between gap-2">
+          <p className="text-xs text-neutral-600">
+            Drag the yellow box around your signature first, then adjust ink.
+          </p>
           {sigImg && (
             <button
               type="button"
@@ -610,6 +663,8 @@ export function SignatureStudio() {
           )}
         </div>
         {savedNotice && <p className="font-mono-wp text-[11px] font-bold text-green-800">{savedNotice}</p>}
+        </>
+        )}
       </div>
 
       <div className="space-y-4 border-2 border-[#171717] bg-white p-5">
@@ -697,6 +752,8 @@ export function SignatureStudio() {
                       top: `${yRatio * 100}%`,
                       width: `${widthRatio * 100}%`,
                       opacity,
+                      transform: `rotate(${placeRotation}deg)`,
+                      transformOrigin: 'left bottom',
                     }}
                   >
                     <img src={sigDataUrl} alt="Placed signature" className="block w-full" draggable={false} />
@@ -721,6 +778,20 @@ export function SignatureStudio() {
                   Opacity {Math.round(opacity * 100)}%
                   <input type="range" min={20} max={100} value={Math.round(opacity * 100)} onChange={(e) => setOpacity(Number(e.target.value) / 100)} className="w-24 accent-[#171717]" />
                 </label>
+                <div className="flex items-center gap-1" role="group" aria-label="Signature rotation snap">
+                  {[-15, 0, 15, 90].map((ang) => (
+                    <button
+                      key={ang}
+                      type="button"
+                      onClick={() => setPlaceRotation(ang)}
+                      className={`font-mono-wp border border-[#171717] px-1.5 py-0.5 text-[10px] font-bold ${
+                        placeRotation === ang ? 'bg-[#ffdf38]' : 'bg-white hover:bg-neutral-100'
+                      }`}
+                    >
+                      {ang}°
+                    </button>
+                  ))}
+                </div>
               </div>
               <button
                 type="button"

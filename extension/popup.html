@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WorkPilot Form Assist</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        width: 360px;
+        margin: 0;
+        padding: 14px;
+        background: #fffdf5;
+        color: #171717;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-size: 12px;
+      }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 2px solid #171717;
+        padding-bottom: 10px;
+        margin-bottom: 12px;
+      }
+      .brand { display: flex; align-items: center; gap: 8px; }
+      .logo {
+        width: 26px; height: 26px;
+        background: #ffdf38;
+        border: 2px solid #171717;
+        display: grid; place-items: center;
+        font-weight: 800; font-size: 11px;
+      }
+      h1 { font-size: 15px; margin: 0; }
+      .status {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        padding: 2px 6px;
+        border: 1.5px solid #171717;
+        background: #f3f4f6;
+      }
+      .status.ready { background: #ceff75; }
+      .card {
+        background: #ffffff;
+        border: 2px solid #171717;
+        box-shadow: 3px 3px 0 #171717;
+        padding: 10px;
+        margin-bottom: 12px;
+      }
+      label {
+        display: block;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+      textarea {
+        width: 100%;
+        min-height: 92px;
+        border: 2px solid #171717;
+        padding: 6px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        resize: vertical;
+      }
+      .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+      button {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 6px 10px;
+        border: 2px solid #171717;
+        background: #ffffff;
+        color: #171717;
+        cursor: pointer;
+        flex: 1;
+      }
+      button:hover { background: #f3f4f6; }
+      button.primary { background: #ffdf38; }
+      button.lime { background: #ceff75; }
+      button.danger:hover { background: #ff8d63; }
+      .msg {
+        margin-top: 8px;
+        padding: 6px 8px;
+        border: 1.5px solid #171717;
+        font-size: 11px;
+        font-weight: 600;
+        display: none;
+      }
+      .msg.show { display: block; }
+      .msg.ok { background: #ceff75; }
+      .msg.err { background: #ff8d63; }
+      .msg.warn { background: #ffdf38; }
+      .toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .toggle input { width: 16px; height: 16px; accent-color: #171717; }
+      .dismiss-list {
+        max-height: 90px;
+        overflow-y: auto;
+        font-size: 10px;
+        margin-top: 6px;
+        border-top: 1px dashed #999;
+        padding-top: 6px;
+      }
+      .dismiss-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 2px 0;
+        gap: 6px;
+      }
+      .privacy {
+        font-size: 10px;
+        color: #525252;
+        text-align: center;
+        margin-top: 4px;
+      }
+      .file-input { display: none; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <div class="logo mono">WP</div>
+        <div>
+          <h1>Form Assist</h1>
+        </div>
+      </div>
+      <span id="status-badge" class="status mono">Empty</span>
+    </header>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <label for="profile-json" style="margin:0;">Local Profile JSON</label>
+        <span id="field-count" class="mono" style="font-size:10px;color:#525252;">0 fields</span>
+      </div>
+      <textarea id="profile-json" placeholder='{"fullName":"Harish Kumar","email":"you@college.edu"}'></textarea>
+      <div class="row">
+        <button id="btn-save" class="primary" type="button">Save Profile</button>
+        <button id="btn-import" type="button">Import File</button>
+        <button id="btn-export" class="lime" type="button">Export</button>
+      </div>
+      <input id="file-import" class="file-input" type="file" accept=".json,application/json" />
+      <div id="msg" class="msg" role="alert"></div>
+    </div>
+
+    <div class="card">
+      <label class="toggle">
+        <span>Allow <span class="mono">Tab</span> to Accept suggestion</span>
+        <input id="chk-tab-accept" type="checkbox" />
+      </label>
+      <p class="mono" style="font-size:10px;color:#525252;margin:6px 0 0;">
+        Keys: Alt+↵ Accept · Esc Reject · Alt+Z Undo
+      </p>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <label style="margin:0;">Synced Google Forms</label>
+        <button id="btn-clear-plans" type="button" style="flex:0;padding:3px 7px;font-size:10px;">Clear</button>
+      </div>
+      <div id="plans-list" class="dismiss-list mono">None synced from WorkPilot yet.</div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <label style="margin:0;">Dismissed Questions</label>
+        <button id="btn-clear-dismissed" type="button" style="flex:0;padding:3px 7px;font-size:10px;">Reset</button>
+      </div>
+      <div id="dismiss-list" class="dismiss-list mono">None dismissed.</div>
+    </div>
+
+    <div class="row">
+      <button id="btn-clear-profile" class="danger" type="button">Clear / Reset Profile</button>
+    </div>
+
+    <p class="privacy mono">100% Local · Zero network calls · chrome.storage.local only</p>
+
+    <script src="src/schema.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

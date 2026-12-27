@@ -32,7 +32,33 @@ public class DeterministicPlanner implements WorkflowPlanner {
     private static final Pattern NUP_PATTERN =
             Pattern.compile("\\b(2|4|6|9)\\s*(?:pages?\\s*(?:per|on)\\s*(?:sheet|page)|up|-up|per\\s+sheet)\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern DELETE_PAGES_PATTERN =
-            Pattern.compile("(?:delete|remove|drop)\\s+pages?\\s+([0-9][0-9\\s,\\-and]*)", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("(?:delete|remove|drop|cut|erase|trim)\\s+(?:the\\s+)?pages?\\s+([0-9][0-9\\s,\\-and]*)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern DELETE_LAST_N_PATTERN =
+            Pattern.compile("(?:delete|remove|drop|cut|erase|trim)\\s+(?:the\\s+)?last\\s+(\\d+)\\s+pages?", Pattern.CASE_INSENSITIVE);
+    private static final Pattern DELETE_FIRST_N_PATTERN =
+            Pattern.compile("(?:delete|remove|drop|cut|erase|trim)\\s+(?:the\\s+)?first\\s+(\\d+)\\s+pages?", Pattern.CASE_INSENSITIVE);
+    private static final Pattern DELETE_NUMERIC_LIST_PATTERN =
+            Pattern.compile("(?:delete|remove|drop|cut|erase|trim)\\s+(?:the\\s+)?(\\d+(?:\\s*(?:-|,|and)\\s*\\d+)+)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern DELETE_LAST_SINGLE_PATTERN =
+            Pattern.compile("(?:delete|remove|drop|cut|erase|trim)\\s+(?:the\\s+)?(?:last|final|end)\\s+page|(?:delete|remove|drop|cut)\\s+(?:the\\s+)?last\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern DELETE_FIRST_SINGLE_PATTERN =
+            Pattern.compile("(?:delete|remove|drop|cut|erase|trim)\\s+(?:the\\s+)?first\\s+page|(?:delete|remove|drop|cut)\\s+(?:the\\s+)?first\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern DELETE_SECOND_LAST_PATTERN =
+            Pattern.compile("(?:delete|remove|drop|cut|erase|trim)\\s+(?:the\\s+)?second[-\\s]+last\\s+page", Pattern.CASE_INSENSITIVE);
+    private static final Pattern KEEP_PAGES_PATTERN =
+            Pattern.compile("(?:keep|extract)\\s+(?:only\\s+)?(?:the\\s+)?pages?\\s+([0-9][0-9\\s,\\-]*|first|last)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern INSERT_AFTER_PATTERN =
+            Pattern.compile("(?:insert|add|append|place|put)\\b.{0,40}?\\bafter\\s+(?:the\\s+)?(last|first|page\\s*\\d+|\\d+|this\\s+page)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern WATERMARK_QUOTED_PATTERN =
+            Pattern.compile("(?:watermark|stamp)\\s+(?:with\\s+|text\\s+)?[\"']([^\"']{1,48})[\"']", Pattern.CASE_INSENSITIVE);
+    private static final Pattern WATERMARK_WORD_PATTERN =
+            Pattern.compile("(?:watermark|stamp)\\s+(?:as\\s+|with\\s+)?([A-Za-z0-9_-]{2,28})", Pattern.CASE_INSENSITIVE);
+    private static final Pattern OPACITY_PATTERN =
+            Pattern.compile("opacity\\s*[:=]?\\s*(0?\\.\\d+|\\d{1,3}%?)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern FONT_SIZE_PATTERN =
+            Pattern.compile("font\\s*(?:size)?\\s*[:=]?\\s*(\\d{1,3})", Pattern.CASE_INSENSITIVE);
+    private static final Pattern CLAUSE_SPLIT_PATTERN =
+            Pattern.compile("\\s*(?:,(?!\\s*\\d)|;|\\bthen\\b|\\bafter that\\b|\\band\\s+(?=(?:remove|delete|drop|cut|rotate|turn|watermark|stamp|compress|shrink|optimize|keep|extract|reorder|reverse|insert|add|append|merge|combine|page\\s*number|strip|clean)))\\s*", Pattern.CASE_INSENSITIVE);
     private static final Pattern PASSWORD_PARAM_PATTERN =
             Pattern.compile("(?:password|pass|pwd)\\s*[:=]?\\s*[\"']?([^\\s\"']{4,64})[\"']?", Pattern.CASE_INSENSITIVE);
     private static final Pattern OUTPUT_NAME_PATTERN =
@@ -162,7 +188,62 @@ public class DeterministicPlanner implements WorkflowPlanner {
                     List.of("step:json-csv-1.output[0]"));
         }
 
-        // 3. Universal Convert & Merge to PDF (handles ANY mix of PDF, Word, Excel, CSV, PowerPoint, Images, TXT/MD!)
+        // 3. Insert / append one PDF after a specific page of another PDF
+        if (pdfRefs.size() == 2 && containsAny(text, "after last", "after the last", "after page", "after first", "after the first", "after this page", "insert", "append")) {
+            Matcher ins = INSERT_AFTER_PATTERN.matcher(text);
+            if (ins.find() || containsAny(text, "after last", "after the last", "append")) {
+                String after = "last";
+                if (ins.find(0)) {
+                    String raw = ins.group(1).toLowerCase(Locale.ROOT).replace("page", "").replaceAll("\\s+", "");
+                    after = "thispage".equals(raw) ? "1" : raw;
+                }
+                String outName = outputNameOrDefault(requestedOutputStem, ".pdf", "inserted.pdf");
+                String label = "Insert " + orderedFiles.get(1).getOriginalName() + " after page " + after;
+                return single("Insert PDF pages", inputs,
+                        node("insert-1", "insert_pdf", label,
+                                List.of(), pdfRefs,
+                                Map.of("afterPage", after, "outputFileName", outName),
+                                "FAIL_WORKFLOW"),
+                        List.of("step:insert-1.output[0]"));
+            }
+        }
+
+        // 3a. Multi-clause OR single-clause natural-language PDF pipeline
+        // Handles "remove the last page in this pdf", "remove last page, watermark DRAFT, and compress < 4MB", etc.
+        if (pdfRefs.size() == 1 && pdfRefs.size() == orderedFiles.size()) {
+            WorkflowPlan chained = tryBuildPdfIntentChain(prompt, text, orderedFiles.get(0), pdfRefs.get(0), inputs, maxSizeBytes, requestedOutputStem);
+            if (chained != null) {
+                return chained;
+            }
+        }
+
+        // 3aa. Safe ambiguity guard when 2+ PDFs are uploaded and user asks a single-PDF edit without naming a file
+        if (pdfRefs.size() >= 2 && !wantsMerge && !containsAny(text, "compare", "diff", "zip", "archive")
+                && containsAny(text, "remove the last", "remove last", "delete last", "remove first", "delete first", "remove page", "delete page", "watermark", "rotate")) {
+            String firstLabel = orderedFiles.get(0).getOriginalName();
+            String secondLabel = orderedFiles.get(1).getOriginalName();
+            return new WorkflowPlan(
+                    WorkflowPlan.CURRENT_VERSION,
+                    "Choose target PDF",
+                    "DETERMINISTIC",
+                    false,
+                    inputs,
+                    List.of(node("clarify-1", "delete_pdf_pages",
+                            "Multiple PDFs uploaded — uncheck one or run on " + firstLabel,
+                            List.of(), List.of(pdfRefs.get(0)), Map.of("pages", "last"), "ABORT_DEPENDENTS")),
+                    List.of("step:clarify-1.output[0]"),
+                    0.55,
+                    List.of(new WorkflowPlan.MissingParam(
+                            "clarify-1",
+                            "targetFile",
+                            "Which PDF should be edited?",
+                            "string",
+                            "Uncheck either '" + firstLabel + "' or '" + secondLabel + "' and run again."
+                    ))
+            );
+        }
+
+        // 3b. Universal Convert & Merge to PDF (handles ANY mix of PDF, Word, Excel, CSV, PowerPoint, Images, TXT/MD!)
         if (orderedFiles.size() >= 2 && wantsMerge && (wantsPdfTarget || allConvertibleToPdf(orderedFiles))) {
             return buildConvertAndMergeToPdfPlan(orderedFiles, inputs, wantsCompress, wantsTargetCompress, wantsRemoveBlank, maxSizeBytes, requestedOutputStem);
         }
@@ -572,6 +653,268 @@ public class DeterministicPlanner implements WorkflowPlanner {
                 "Could not plan a workflow for: " + uploadedSummary + ". "
                         + "Try e.g.: 'Convert & merge all to PDF', 'Convert to PDF', 'PDF to images', "
                         + "'Compress PDF under 4 MB', 'Reorder pages 3,1,2', 'CSV to Excel', or 'Zip these files'.");
+    }
+
+    private WorkflowPlan tryBuildPdfIntentChain(
+            String originalPrompt,
+            String lowerText,
+            UploadedFile pdfFile,
+            String pdfRef,
+            List<PlanInput> inputs,
+            Long globalMaxBytes,
+            String requestedOutputStem
+    ) {
+        // Defer explicit single-purpose security/conversion requests to dedicated handlers below.
+        if (containsAny(lowerText, "to word", "to docx", "to excel", "to xlsx", "to csv", "to image", "to png", "to jpg", "protect", "encrypt", "unlock", "redact", "black out", "extract text", "pdf to text", "n-up", "nup", "pages per sheet", "flatten", "remove watermark", "compare")) {
+            return null;
+        }
+
+        String[] rawClauses = CLAUSE_SPLIT_PATTERN.split(originalPrompt);
+        List<PlanNode> nodes = new ArrayList<>();
+        String curRef = pdfRef;
+        String prevNodeId = null;
+        int stepIdx = 1;
+
+        for (String rawClause : rawClauses) {
+            String clause = rawClause.trim();
+            if (clause.isEmpty()) continue;
+            String lc = clause.toLowerCase(Locale.ROOT);
+
+            // A. Delete pages (symbolic "last", "first", "last:N", numeric ranges, blank pages)
+            String deleteSpec = extractDeleteSpec(lc);
+            boolean clauseBlank = containsAny(lc, "remove blank", "drop blank", "delete blank", "blank page");
+            if (deleteSpec != null || clauseBlank) {
+                Map<String, Object> params = new LinkedHashMap<>();
+                if (deleteSpec != null) params.put("pages", deleteSpec);
+                if (clauseBlank) params.put("removeBlank", "true");
+                String label = clauseBlank && deleteSpec == null
+                        ? "Remove blank pages"
+                        : "Remove page(s): " + friendlyPageSpec(deleteSpec);
+                String nid = "del-" + stepIdx++;
+                nodes.add(node(nid, "delete_pdf_pages", label,
+                        prevNodeId == null ? List.of() : List.of(prevNodeId),
+                        List.of(curRef), params, "FAIL_WORKFLOW"));
+                curRef = "step:" + nid + ".output[0]";
+                prevNodeId = nid;
+                continue;
+            }
+
+            // B. Keep / extract specific page or range
+            Matcher keepMatcher = KEEP_PAGES_PATTERN.matcher(lc);
+            if (keepMatcher.find() && !containsAny(lc, "remove", "delete")) {
+                String range = keepMatcher.group(1).replaceAll("\\s+", "");
+                String nid = "keep-" + stepIdx++;
+                nodes.add(node(nid, "split_pdf", "Extract page(s): " + range,
+                        prevNodeId == null ? List.of() : List.of(prevNodeId),
+                        List.of(curRef), Map.of("pageRange", range), "FAIL_WORKFLOW"));
+                curRef = "step:" + nid + ".output[0]";
+                prevNodeId = nid;
+                continue;
+            }
+
+            // C. Rotate (clockwise / counter-clockwise + optional page targeting)
+            if (containsAny(lc, "rotate", "turn", "upside down")) {
+                int deg = 90;
+                Matcher rm = ROTATE_PATTERN.matcher(lc);
+                if (rm.find()) {
+                    deg = Integer.parseInt(rm.group(1));
+                } else if (lc.contains("upside down")) {
+                    deg = 180;
+                }
+                if (containsAny(lc, "counter", "anti-clock", "anticlock", "left")) {
+                    deg = (360 - deg) % 360;
+                    if (deg == 0) deg = 270;
+                }
+                Map<String, Object> rp = new LinkedHashMap<>();
+                rp.put("degrees", deg);
+                String pageTarget = extractTargetPagesSpec(lc);
+                if (pageTarget != null) {
+                    rp.put("pages", pageTarget);
+                }
+                String label = "Rotate " + (pageTarget != null ? "page(s) " + friendlyPageSpec(pageTarget) + " " : "") + deg + "°";
+                String nid = "rot-" + stepIdx++;
+                nodes.add(node(nid, "rotate_pdf", label,
+                        prevNodeId == null ? List.of() : List.of(prevNodeId),
+                        List.of(curRef), rp, "FAIL_WORKFLOW"));
+                curRef = "step:" + nid + ".output[0]";
+                prevNodeId = nid;
+                continue;
+            }
+
+            // D. Watermark (text, position, opacity, fontSize, rotation, page range)
+            if (containsAny(lc, "watermark", "stamp")) {
+                String wmText = extractWatermarkText(clause);
+                Map<String, Object> wp = new LinkedHashMap<>();
+                wp.put("text", wmText);
+                String pos = containsAny(lc, "bottom") ? "bottom"
+                        : containsAny(lc, "top") ? "top"
+                        : containsAny(lc, "center", "horizontal") ? "center"
+                        : "diagonal";
+                wp.put("position", pos);
+                Matcher opM = OPACITY_PATTERN.matcher(lc);
+                if (opM.find()) {
+                    String raw = opM.group(1);
+                    float val = raw.endsWith("%")
+                            ? Float.parseFloat(raw.substring(0, raw.length() - 1)) / 100f
+                            : Float.parseFloat(raw);
+                    wp.put("opacity", Math.max(0.05f, Math.min(0.90f, val)));
+                }
+                Matcher fsM = FONT_SIZE_PATTERN.matcher(lc);
+                if (fsM.find()) {
+                    wp.put("fontSize", Integer.parseInt(fsM.group(1)));
+                }
+                String pageTarget = extractTargetPagesSpec(lc);
+                if (pageTarget != null) {
+                    wp.put("pages", pageTarget);
+                }
+                String nid = "wm-" + stepIdx++;
+                nodes.add(node(nid, "watermark_pdf", "Watermark \"" + wmText + "\"" + (pageTarget != null ? " (p. " + friendlyPageSpec(pageTarget) + ")" : ""),
+                        prevNodeId == null ? List.of() : List.of(prevNodeId),
+                        List.of(curRef), wp, "FAIL_WORKFLOW"));
+                curRef = "step:" + nid + ".output[0]";
+                prevNodeId = nid;
+                continue;
+            }
+
+            // E. Reorder / reverse
+            if (containsAny(lc, "reorder", "rearrange", "reverse")) {
+                String order = "reverse";
+                Matcher om = PAGE_ORDER_PATTERN.matcher(lc);
+                if (om.find() && !om.group(1).isBlank()) {
+                    order = om.group(1).replace(" ", "");
+                }
+                String nid = "reorder-" + stepIdx++;
+                nodes.add(node(nid, "reorder_pdf", "Reorder pages (" + order + ")",
+                        prevNodeId == null ? List.of() : List.of(prevNodeId),
+                        List.of(curRef), Map.of("pageOrder", order), "FAIL_WORKFLOW"));
+                curRef = "step:" + nid + ".output[0]";
+                prevNodeId = nid;
+                continue;
+            }
+
+            // F. Page numbers
+            if (containsAny(lc, "page number", "number pages", "paginate")) {
+                String nid = "pnum-" + stepIdx++;
+                nodes.add(node(nid, "page_numbers_pdf", "Add page numbers",
+                        prevNodeId == null ? List.of() : List.of(prevNodeId),
+                        List.of(curRef), Map.of(), "FAIL_WORKFLOW"));
+                curRef = "step:" + nid + ".output[0]";
+                prevNodeId = nid;
+                continue;
+            }
+
+            // G. Compress / target size
+            if (containsAny(lc, "compress", "shrink", "smaller", "optimiz", "reduce size", "compact", "under ", "below ", "<")) {
+                Long clauseBytes = extractMaxSizeBytes(lc);
+                Long target = clauseBytes != null ? clauseBytes : globalMaxBytes;
+                Map<String, Object> cp = new LinkedHashMap<>();
+                String toolId = target != null ? "compress_pdf_target" : "compress_pdf";
+                if (target != null) {
+                    cp.put("maxSizeBytes", target);
+                    cp.put("targetBytes", target);
+                }
+                String label = target != null
+                        ? "Compress under " + humanSize(target)
+                        : "Optimize PDF (lossless)";
+                String nid = "comp-" + stepIdx++;
+                nodes.add(node(nid, toolId, label,
+                        prevNodeId == null ? List.of() : List.of(prevNodeId),
+                        List.of(curRef), cp, "FAIL_WORKFLOW"));
+                curRef = "step:" + nid + ".output[0]";
+                prevNodeId = nid;
+            }
+        }
+
+        if (nodes.isEmpty()) {
+            return null;
+        }
+
+        if (requestedOutputStem != null) {
+            PlanNode last = nodes.get(nodes.size() - 1);
+            Map<String, Object> updatedParams = new LinkedHashMap<>(last.params());
+            updatedParams.put("outputFileName", outputNameOrDefault(requestedOutputStem, ".pdf", "output.pdf"));
+            nodes.set(nodes.size() - 1, new PlanNode(
+                    last.id(), last.tool(), last.label(), last.dependsOn(),
+                    last.inputRefs(), updatedParams, last.retry(), last.timeoutSeconds(), last.onFailure()
+            ));
+        }
+
+        String title = nodes.size() == 1
+                ? nodes.get(0).label()
+                : nodes.size() + "-step PDF workflow (" + pdfFile.getOriginalName() + ")";
+        return new WorkflowPlan(
+                WorkflowPlan.CURRENT_VERSION,
+                title,
+                "DETERMINISTIC",
+                false,
+                inputs,
+                nodes,
+                List.of(curRef),
+                nodes.size() == 1 ? 0.94 : 0.90,
+                List.of()
+        );
+    }
+
+    private String extractDeleteSpec(String lc) {
+        Matcher lastN = DELETE_LAST_N_PATTERN.matcher(lc);
+        if (lastN.find()) return "last:" + lastN.group(1);
+
+        Matcher firstN = DELETE_FIRST_N_PATTERN.matcher(lc);
+        if (firstN.find()) return "first:" + firstN.group(1);
+
+        if (DELETE_SECOND_LAST_PATTERN.matcher(lc).find()) return "last-1";
+        if (DELETE_LAST_SINGLE_PATTERN.matcher(lc).find()) return "last";
+        if (DELETE_FIRST_SINGLE_PATTERN.matcher(lc).find()) return "first";
+
+        Matcher explicit = DELETE_PAGES_PATTERN.matcher(lc);
+        if (explicit.find()) {
+            return explicit.group(1).replaceAll("\\band\\b", ",").replaceAll("\\s+", "");
+        }
+
+        Matcher numericList = DELETE_NUMERIC_LIST_PATTERN.matcher(lc);
+        if (numericList.find()) {
+            return numericList.group(1).replaceAll("\\band\\b", ",").replaceAll("\\s+", "");
+        }
+        return null;
+    }
+
+    private String extractTargetPagesSpec(String lc) {
+        if (containsAny(lc, "last page", "on last", "final page")) return "last";
+        if (containsAny(lc, "first page", "on first")) return "first";
+        Matcher m = PAGE_RANGE_PATTERN.matcher(lc);
+        if (m.find()) return m.group(1).replaceAll("\\s+", "");
+        return null;
+    }
+
+    private String extractWatermarkText(String clause) {
+        Matcher quoted = WATERMARK_QUOTED_PATTERN.matcher(clause);
+        if (quoted.find()) return quoted.group(1).trim();
+        Matcher word = WATERMARK_WORD_PATTERN.matcher(clause);
+        if (word.find()) {
+            String candidate = word.group(1).trim();
+            if (!List.of("pdf", "this", "the", "page", "pages", "all", "text", "on", "at").contains(candidate.toLowerCase(Locale.ROOT))) {
+                return candidate.toUpperCase(Locale.ROOT);
+            }
+        }
+        return "CONFIDENTIAL";
+    }
+
+    private String friendlyPageSpec(String spec) {
+        if (spec == null || spec.isBlank()) return "";
+        if ("last".equals(spec)) return "last page";
+        if ("first".equals(spec)) return "first page";
+        if ("last-1".equals(spec)) return "second-to-last page";
+        if (spec.startsWith("last:")) return "last " + spec.substring(5) + " pages";
+        if (spec.startsWith("first:")) return "first " + spec.substring(6) + " pages";
+        return spec;
+    }
+
+    private String humanSize(long bytes) {
+        if (bytes >= 1024L * 1024L) {
+            double mb = bytes / (1024.0 * 1024.0);
+            return (mb == Math.rint(mb) ? String.valueOf((long) mb) : String.format(Locale.ROOT, "%.1f", mb)) + " MB";
+        }
+        return Math.max(1, bytes / 1024L) + " KB";
     }
 
     private WorkflowPlan buildConvertAndMergeToPdfPlan(

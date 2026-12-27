@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mock Google Form — WorkPilot Form Assist QA</title>
+    <style>
+      body { font-family: Arial, sans-serif; background: #f0ebf8; margin: 0; padding: 24px; }
+      .sheet { max-width: 640px; margin: 0 auto; }
+      .header, [role="listitem"] {
+        background: #fff;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 14px;
+        border: 1px solid #dadce0;
+      }
+      .header { border-top: 8px solid #673ab7; }
+      [role="heading"] { font-size: 15px; font-weight: 600; margin-bottom: 10px; }
+      .req { color: #d93025; margin-left: 3px; }
+      input[type="text"], input[type="email"], textarea, select {
+        width: 100%;
+        padding: 8px;
+        border: 0;
+        border-bottom: 1px solid #ccc;
+        font-size: 14px;
+      }
+      .btn {
+        background: #673ab7; color: #fff; border: 0;
+        padding: 10px 18px; border-radius: 4px; cursor: pointer; font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet" id="form-root">
+      <div class="header">
+        <h1>Mock Internship Registration Form</h1>
+        <p>Standalone local fixture for testing WorkPilot Form Assist without live Google Forms.</p>
+      </div>
+
+      <!-- 1. Standard required text -->
+      <div role="listitem">
+        <div role="heading">Full Name <span class="req" aria-label="Required question">*</span></div>
+        <input type="text" required placeholder="Your answer" />
+      </div>
+
+      <!-- 2. Pre-filled (should NOT be overwritten or show suggestion) -->
+      <div role="listitem">
+        <div role="heading">Email Address</div>
+        <input type="email" value="already-filled@example.com" />
+      </div>
+
+      <!-- 3. Negative-match guard (MUST be skipped) -->
+      <div role="listitem">
+        <div role="heading">Referral Name</div>
+        <input type="text" placeholder="Your answer" />
+      </div>
+
+      <!-- 4. Paragraph textarea -->
+      <div role="listitem">
+        <div role="heading">Technical Skills</div>
+        <textarea rows="3" placeholder="Your answer"></textarea>
+      </div>
+
+      <!-- 5. Radio group with exact match -->
+      <div role="listitem">
+        <div role="heading">Graduation Year</div>
+        <label><input type="radio" name="year" data-value="2025" /> 2025</label><br />
+        <label><input type="radio" name="year" data-value="2026" /> 2026</label><br />
+        <label><input type="radio" name="year" data-value="2027" /> 2027</label>
+      </div>
+
+      <!-- 6. Radio group with NO exact match (should show Manual check required) -->
+      <div role="listitem">
+        <div role="heading">Degree</div>
+        <label><input type="radio" name="deg" data-value="BA" /> BA</label><br />
+        <label><input type="radio" name="deg" data-value="MBA" /> MBA</label>
+      </div>
+
+      <!-- 7. File upload (MUST show Manual action required) -->
+      <div role="listitem">
+        <div role="heading">Resume Upload</div>
+        <input type="file" />
+      </div>
+
+      <!-- 8. Dynamic section trigger -->
+      <div style="display:flex;gap:10px;margin:16px 0;">
+        <button type="button" class="btn" id="btn-add-section">Load Dynamic Section</button>
+        <button type="submit" class="btn" aria-label="Submit form" onclick="event.preventDefault(); alert('Mock submit clicked');">Submit</button>
+      </div>
+    </div>
+
+    <script>
+      window.__WP_MOCK_PROFILE__ = {
+        fullName: 'Harish Kumar',
+        email: 'harish.kumar@college.edu',
+        phone: '+91 98765 43210',
+        gradYear: '2026',
+        degree: 'B.Tech Computer Science',
+        college: 'Anna University College of Engineering',
+        github: 'https://github.com/harish2706',
+        skills: 'Java, Spring Boot, React, TypeScript'
+      };
+
+      document.getElementById('btn-add-section').addEventListener('click', () => {
+        const root = document.getElementById('form-root');
+        const extra = document.createElement('div');
+        extra.setAttribute('role', 'listitem');
+        extra.innerHTML = '<div role="heading">GitHub Profile URL</div><input type="text" placeholder="Your answer" />';
+        root.appendChild(extra);
+
+        const extra2 = document.createElement('div');
+        extra2.setAttribute('role', 'listitem');
+        extra2.innerHTML = '<div role="heading">Mobile Number</div><input type="text" placeholder="Your answer" />';
+        root.appendChild(extra2);
+      });
+    </script>
+    <script src="../src/schema.js"></script>
+    <script src="../src/matcher.js"></script>
+    <script src="../src/adapters/googleForms.js"></script>
+    <script src="../src/ui/suggestionBar.js"></script>
+    <script src="../src/content.js"></script>
+  </body>
+</html>

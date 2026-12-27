@@ -27,9 +27,12 @@ import { trackEvent } from '../utils/analytics';
 import { saveLocalHistoryEntry } from '../utils/localHistory';
 
 const EXAMPLES = [
+  'Remove last page',
+  'Insert PDF after page 1',
+  'Rotate 90°',
+  'Watermark CONFIDENTIAL',
+  'Compress < 4MB',
   'Convert & merge all into one PDF',
-  'Combine PDFs under 4 MB',
-  'Merge Excel & remove duplicates',
 ];
 
 const QUICK_RANK: string[] = [
@@ -41,6 +44,9 @@ const QUICK_RANK: string[] = [
 
 interface WorkspacePageProps {
   initialPrompt?: string;
+  initialPromptKey?: number;
+  pendingUploadFiles?: File[] | null;
+  onPendingUploadConsumed?: () => void;
   onNavigate?: (tab: PaletteTab) => void;
   onOpenToolkit?: (toolName?: string) => void;
 }
@@ -49,7 +55,14 @@ const PDF_CONVERTIBLE_EXTS = new Set([
   'pdf', 'docx', 'doc', 'xlsx', 'xls', 'pptx', 'ppt', 'csv', 'tsv', 'png', 'jpg', 'jpeg', 'webp', 'txt', 'md',
 ]);
 
-export function WorkspacePage({ initialPrompt, onNavigate, onOpenToolkit }: WorkspacePageProps) {
+export function WorkspacePage({
+  initialPrompt,
+  initialPromptKey,
+  pendingUploadFiles,
+  onPendingUploadConsumed,
+  onNavigate,
+  onOpenToolkit,
+}: WorkspacePageProps) {
   const [files, setFiles] = useState<UploadedFileDto[]>([]);
   const [tools, setTools] = useState<ToolDescriptor[]>([]);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -61,6 +74,7 @@ export function WorkspacePage({ initialPrompt, onNavigate, onOpenToolkit }: Work
   const [prompt, setPrompt] = useState(initialPrompt ?? '');
   const [planning, setPlanning] = useState(false);
   const [planned, setPlanned] = useState<PlanResponse | null>(null);
+  const [autoRun, setAutoRun] = useState(false);
   const [executing, setExecuting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [execution, setExecution] = useState<ExecutionStatusResponse | null>(null);
@@ -101,22 +115,19 @@ export function WorkspacePage({ initialPrompt, onNavigate, onOpenToolkit }: Work
     return () => window.clearTimeout(timer);
   }, [loadingFiles]);
 
-  // Ctrl+V / Cmd+V paste-to-upload for screenshots or copied files
   useEffect(() => {
-    const onPaste = (event: ClipboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
-        return;
-      }
-      const items = event.clipboardData?.files;
-      if (items && items.length > 0 && !uploading) {
-        event.preventDefault();
-        void handleUpload(Array.from(items));
-      }
-    };
-    window.addEventListener('paste', onPaste);
-    return () => window.removeEventListener('paste', onPaste);
-  });
+    if (initialPrompt !== undefined && initialPromptKey) {
+      setPrompt(initialPrompt);
+    }
+  }, [initialPrompt, initialPromptKey]);
+
+  useEffect(() => {
+    if (pendingUploadFiles && pendingUploadFiles.length > 0 && !uploading) {
+      void handleUpload(pendingUploadFiles);
+      onPendingUploadConsumed?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingUploadFiles]);
 
   function loadSampleCsv() {
     const csv = 'id,student_name,department,cgpa\n1,Harish Kumar,CSE,8.92\n2,Priya Nair,ECE,9.10\n3,Arjun Rao,CSE,8.45\n1,Harish Kumar,CSE,8.92\n';
@@ -573,8 +584,7 @@ export function WorkspacePage({ initialPrompt, onNavigate, onOpenToolkit }: Work
             )}
 
             <p className="font-mono-wp text-[11px] text-neutral-800">
-              Files are isolated to your browser workspace and auto-expire after 2 hours on free
-              ephemeral storage.
+              Tip: Press <kbd className="border border-[#171717] bg-white px-1 font-bold">Ctrl+V</kbd> anywhere with a screenshot, Google Form link, or prompt text.
             </p>
           </div>
         </div>
@@ -583,10 +593,18 @@ export function WorkspacePage({ initialPrompt, onNavigate, onOpenToolkit }: Work
       <div className="mx-auto max-w-6xl space-y-6 px-6 pb-12">
         {planned && (
           <WorkflowPreview
+            key={planned.workflowId}
             plan={planned.plan}
             budget={planned.budget}
             executing={executing}
-            onExecute={() => void handleApproveAndExecute()}
+            autoRun={autoRun}
+            onToggleAutoRun={setAutoRun}
+            onExecute={(editedPlan) => {
+              if (editedPlan) {
+                setPlanned((prev) => (prev ? { ...prev, plan: editedPlan } : prev));
+              }
+              void handleApproveAndExecute();
+            }}
             onDiscard={() => setPlanned(null)}
             onOpenTool={onOpenToolkit ? (toolName) => onOpenToolkit(toolName) : undefined}
           />
