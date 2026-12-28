@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "zip:extension": "node ../scripts/zip-extension.mjs"
   },
   "dependencies": {
     "@posthog/react": "^1.11.3",

@@ -24,6 +24,8 @@ class AnalyticsServiceTest {
         assertThat(service.recordHit(new HitRequest("/", null, "v1"), "1.1.1.1", "Googlebot/2.1")).isFalse();
         assertThat(service.recordHit(new HitRequest("/", null, "v1"), "1.1.1.1", "UptimeRobot/2.0")).isFalse();
         assertThat(service.recordHit(new HitRequest("/wp-ops-stats", null, "v1"), "1.1.1.1", "Mozilla/5.0 Chrome/131")).isFalse();
+        assertThat(service.recordHit(new HitRequest("/sitemap.xml", null, "v1"), "1.1.1.1", "Mozilla/5.0 Chrome/131")).isFalse();
+        assertThat(service.recordHit(new HitRequest("/robots.txt", null, "v1"), "1.1.1.1", "Mozilla/5.0 Chrome/131")).isFalse();
 
         verify(eventRepo, never()).save(any());
         verify(dailyRepo, never()).upsertHit(any(), any(), eq(true));
@@ -58,5 +60,16 @@ class AnalyticsServiceTest {
         assertThat(service.isAdminKeyValid("my-ops-key")).isTrue();
         assertThat(service.isAdminKeyValid("wrong")).isFalse();
         assertThat(service.isAdminKeyValid("")).isFalse();
+    }
+
+    @Test
+    void deduplicatesRapidDoubleMountWithinTwoSeconds() {
+        var eventRepo = mock(PageviewEventRepository.class);
+        var dailyRepo = mock(DailyPageStatsJdbcRepository.class);
+        var service = new AnalyticsService(eventRepo, dailyRepo, "secret", "fixed-salt");
+        String ua = "Mozilla/5.0 (Windows NT 10.0) Chrome/131.0";
+
+        assertThat(service.recordHit(new HitRequest("/forms", null, "vid-99"), "1.2.3.4", ua)).isTrue();
+        assertThat(service.recordHit(new HitRequest("/forms", null, "vid-99"), "1.2.3.4", ua)).isFalse();
     }
 }

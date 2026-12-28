@@ -26,6 +26,9 @@ public class Feedback {
     @Column(name = "page_url", length = 255)
     private String pageUrl;
 
+    @Column(name = "archived", nullable = false)
+    private boolean archived;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -36,12 +39,18 @@ public class Feedback {
         this.rating = rating;
         this.message = message;
         this.pageUrl = pageUrl;
+        this.archived = false;
         this.createdAt = createdAt;
+    }
+
+    public void archive() {
+        this.archived = true;
     }
 
     public Long getId() { return id; }
     public Integer getRating() { return rating; }
     public String getMessage() { return message; }
     public String getPageUrl() { return pageUrl; }
+    public boolean isArchived() { return archived; }
     public Instant getCreatedAt() { return createdAt; }
 }

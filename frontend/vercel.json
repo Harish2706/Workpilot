@@ -1,7 +1,11 @@
 {
   "rewrites": [
     {
-      "source": "/((?!sitemap\\.xml|robots\\.txt|assets/|favicon\\.ico|favicon\\.svg|manifest\\.json|og-image\\.png).*)",
+      "source": "/wp-metrics",
+      "destination": "https://labslot-h9x1.onrender.com/api/stats/collect"
+    },
+    {
+      "source": "/((?!wp-metrics|sitemap\\.xml|robots\\.txt|assets/|favicon\\.ico|favicon\\.svg|manifest\\.json|og-image\\.png).*)",
       "destination": "/index.html"
     }
   ],

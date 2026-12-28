@@ -203,6 +203,10 @@ export function FormAgentPage({
   const [dropResult, setDropResult] = useState<CreateDropResponse | null>(null);
   const [dropError, setDropError] = useState<string | null>(null);
   const [extStatus, setExtStatus] = useState<{ kind: 'ok' | 'info' | 'err'; text: string } | null>(null);
+  const [showExtInstall, setShowExtInstall] = useState(false);
+  const [extInstalled, setExtInstalled] = useState(() =>
+    typeof document !== 'undefined' && document.documentElement.getAttribute('data-wp-assist-bridge') === '1',
+  );
   const [sendingExt, setSendingExt] = useState(false);
   const [viewMode, setViewMode] = useState<'ready' | 'raw'>('ready');
   const [ratingSent, setRatingSent] = useState<'up' | 'down' | null>(null);
@@ -745,12 +749,11 @@ export function FormAgentPage({
     const cleanUrl = prefillTemplateUrl.trim();
     const formId = extractGoogleFormId(cleanUrl);
     const bridgePresent = document.documentElement.getAttribute('data-wp-assist-bridge') === '1';
+    setExtInstalled(bridgePresent);
 
     if (!bridgePresent) {
-      setExtStatus({
-        kind: 'info',
-        text: 'Extension not active on this tab yet: 1) Open chrome://extensions → turn on Developer mode → Load unpacked → select E:\\labslot\\extension (or click Reload ↻). 2) Refresh this page.',
-      });
+      setShowExtInstall(true);
+      setExtStatus(null);
       return;
     }
 
@@ -798,10 +801,8 @@ export function FormAgentPage({
         if (settled) return;
         window.removeEventListener('message', onAck);
         setSendingExt(false);
-        setExtStatus({
-          kind: 'info',
-          text: 'No response from extension. Reload it in chrome://extensions and refresh this page.',
-        });
+        setShowExtInstall(true);
+        setExtStatus(null);
       }, 900);
       return;
     }
@@ -815,6 +816,7 @@ export function FormAgentPage({
       window.removeEventListener('message', onAck);
       setSendingExt(false);
       if (event.data.ok) {
+        setShowExtInstall(false);
         setExtStatus({
           kind: 'ok',
           text: `Sent ${event.data.answerCount} reviewed answer(s) to Form Assist for this Google Form!`,
@@ -844,10 +846,8 @@ export function FormAgentPage({
       if (settled) return;
       window.removeEventListener('message', onAck);
       setSendingExt(false);
-      setExtStatus({
-        kind: 'info',
-        text: 'No response from extension. Reload it in chrome://extensions and refresh this page.',
-      });
+      setShowExtInstall(true);
+      setExtStatus(null);
     }, 900);
   }
 
@@ -1396,6 +1396,62 @@ export function FormAgentPage({
 
           {providerNote && (
             <p className="font-mono-wp text-[10px] text-neutral-500">{providerNote}</p>
+          )}
+
+          {showExtInstall && !extInstalled && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[#171717] bg-[#fffdf5] p-4">
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="text-sm font-bold">Add WorkPilot Form Assist</p>
+                <p className="text-xs text-neutral-600">
+                  Install WorkPilot Form Assist once to autofill Google Forms in one click — no login required.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {import.meta.env.VITE_EDGE_ADDONS_URL?.trim() ? (
+                  <a
+                    href={import.meta.env.VITE_EDGE_ADDONS_URL.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="wp-btn wp-btn-primary py-2 text-xs"
+                  >
+                    Add Extension — Free (One-Click)
+                  </a>
+                ) : (
+                  <span
+                    className="font-mono-wp border-2 border-[#171717] bg-[#ffdf38] px-3 py-2 text-xs font-bold"
+                    title="Set VITE_EDGE_ADDONS_URL once the Edge Add-ons listing is live."
+                  >
+                    Add Extension — Free (Coming Soon)
+                  </span>
+                )}
+                {import.meta.env.VITE_CHROME_WEBSTORE_URL?.trim() && (
+                  <a
+                    href={import.meta.env.VITE_CHROME_WEBSTORE_URL.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="wp-btn wp-btn-secondary py-2 text-xs"
+                  >
+                    Chrome Web Store
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const ready = document.documentElement.getAttribute('data-wp-assist-bridge') === '1';
+                    setExtInstalled(ready);
+                    if (ready) {
+                      setShowExtInstall(false);
+                      setExtStatus({ kind: 'ok', text: 'Extension connected! Click Send to autofill your form.' });
+                    } else {
+                      setExtStatus({ kind: 'info', text: 'Extension not detected yet. Refresh this tab after installing.' });
+                    }
+                  }}
+                  className="font-mono-wp border-2 border-[#171717] bg-white px-3 py-2 text-xs font-bold hover:bg-[#ceff75]"
+                >
+                  Refresh Status
+                </button>
+              </div>
+            </div>
           )}
 
           {extStatus && (

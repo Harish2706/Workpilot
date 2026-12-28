@@ -33,6 +33,13 @@ public class PageviewEvent {
     @Column(name = "visitor_hash", nullable = false, length = 64, columnDefinition = "char(64)")
     private String visitorHash;
 
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "stable_visitor_hash", length = 64, columnDefinition = "char(64)")
+    private String stableVisitorHash;
+
+    @Column(name = "session_id", length = 64)
+    private String sessionId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -40,10 +47,24 @@ public class PageviewEvent {
     }
 
     public PageviewEvent(LocalDate day, String path, String referrerHost, String visitorHash, Instant createdAt) {
+        this(day, path, referrerHost, visitorHash, null, null, createdAt);
+    }
+
+    public PageviewEvent(
+            LocalDate day,
+            String path,
+            String referrerHost,
+            String visitorHash,
+            String stableVisitorHash,
+            String sessionId,
+            Instant createdAt
+    ) {
         this.day = day;
         this.path = path;
         this.referrerHost = referrerHost;
         this.visitorHash = visitorHash;
+        this.stableVisitorHash = stableVisitorHash;
+        this.sessionId = sessionId;
         this.createdAt = createdAt;
     }
 
@@ -52,5 +73,7 @@ public class PageviewEvent {
     public String getPath() { return path; }
     public String getReferrerHost() { return referrerHost; }
     public String getVisitorHash() { return visitorHash; }
+    public String getStableVisitorHash() { return stableVisitorHash; }
+    public String getSessionId() { return sessionId; }
     public Instant getCreatedAt() { return createdAt; }
 }
