@@ -51,6 +51,9 @@ function readInitialRoute(): {
   if (pathMatch) {
     return { tab: 'drop', dropCode: pathMatch[1].toUpperCase() };
   }
+  if (/^\/forms\/?$/i.test(window.location.pathname)) {
+    return { tab: 'forms', dropCode: '' };
+  }
   const params = new URLSearchParams(window.location.search);
   const rawTab = params.get('tab')?.toLowerCase();
   const rawTool = params.get('tool')?.toLowerCase();

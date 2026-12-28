@@ -10,6 +10,7 @@ import {
   type PublicFormField,
 } from '../api/formAgent';
 import { DropZone } from '../components/DropZone';
+import { EdgeExtensionCta } from '../components/EdgeExtensionCta';
 import type { CreateDropResponse, UploadedFileDto } from '../types';
 import { trackEvent } from '../utils/analytics';
 import {
@@ -1401,39 +1402,21 @@ export function FormAgentPage({
           {showExtInstall && !extInstalled && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[#171717] bg-[#fffdf5] p-4">
               <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-sm font-bold">Add WorkPilot Form Assist</p>
+                <p className="text-sm font-bold">WorkPilot Form Assist</p>
                 <p className="text-xs text-neutral-600">
                   Install WorkPilot Form Assist once to autofill Google Forms in one click — no login required.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {import.meta.env.VITE_EDGE_ADDONS_URL?.trim() ? (
-                  <a
-                    href={import.meta.env.VITE_EDGE_ADDONS_URL.trim()}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="wp-btn wp-btn-primary py-2 text-xs"
-                  >
-                    Add Extension — Free (One-Click)
-                  </a>
-                ) : (
-                  <span
-                    className="font-mono-wp border-2 border-[#171717] bg-[#ffdf38] px-3 py-2 text-xs font-bold"
-                    title="Set VITE_EDGE_ADDONS_URL once the Edge Add-ons listing is live."
-                  >
-                    Add Extension — Free (Coming Soon)
-                  </span>
-                )}
-                {import.meta.env.VITE_CHROME_WEBSTORE_URL?.trim() && (
-                  <a
-                    href={import.meta.env.VITE_CHROME_WEBSTORE_URL.trim()}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="wp-btn wp-btn-secondary py-2 text-xs"
-                  >
-                    Chrome Web Store
-                  </a>
-                )}
+                <EdgeExtensionCta
+                  onFormsPage
+                  hasActiveFormSession={
+                    suggestions.length > 0 ||
+                    publicFormFields.length > 0 ||
+                    Object.values(profile).some((v) => v.trim().length > 0)
+                  }
+                  targetFormUrl={prefillTemplateUrl}
+                />
                 <button
                   type="button"
                   onClick={() => {
