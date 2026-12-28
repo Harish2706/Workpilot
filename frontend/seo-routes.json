@@ -1,0 +1,92 @@
+[
+  {
+    "path": "/passport-photo-resizer",
+    "tab": "studio",
+    "studioMode": "resizer",
+    "resizerPreset": "passport",
+    "title": "Passport Photo Resizer (200×230, Under 50KB) — WorkPilot",
+    "description": "Resize and compress passport photos to exact 200×230 px and under 50KB without stretching. Runs 100% locally in your browser with zero login or watermarks.",
+    "priority": "0.9",
+    "changefreq": "weekly"
+  },
+  {
+    "path": "/signature-resizer",
+    "tab": "studio",
+    "studioMode": "resizer",
+    "resizerPreset": "signature",
+    "title": "Signature Resizer & White Background Cleaner (Under 20KB) — WorkPilot",
+    "description": "Clean paper background, darken ink, and resize your signature to 140×60 px under 20KB for exam and job portals. Private, instant, browser-only.",
+    "priority": "0.9",
+    "changefreq": "weekly"
+  },
+  {
+    "path": "/compress-pdf-to-200kb",
+    "tab": "workspace",
+    "initialPrompt": "Compress PDF under 200 KB",
+    "title": "Compress PDF to 200KB Online Free — WorkPilot",
+    "description": "Shrink any PDF to under 200KB for strict exam, scholarship, and government portal upload limits. Free, zero login, no watermark.",
+    "priority": "0.9",
+    "changefreq": "weekly"
+  },
+  {
+    "path": "/compress-pdf-to-500kb",
+    "tab": "workspace",
+    "initialPrompt": "Compress PDF under 500 KB",
+    "title": "Compress PDF to 500KB Online Free — WorkPilot",
+    "description": "Reduce PDF file size under 500KB cleanly while keeping text readable for college and job application portals. Free and zero login.",
+    "priority": "0.9",
+    "changefreq": "weekly"
+  },
+  {
+    "path": "/compress-pdf-to-1mb",
+    "tab": "workspace",
+    "initialPrompt": "Compress PDF under 1 MB",
+    "title": "Compress PDF to 1MB Online Free — WorkPilot",
+    "description": "Compress PDFs under 1MB for fast email attachments and portal uploads with zero signup or watermarks.",
+    "priority": "0.9",
+    "changefreq": "weekly"
+  },
+  {
+    "path": "/scan-to-pdf",
+    "tab": "studio",
+    "studioMode": "scan",
+    "title": "Scan to Clean PDF (Camera & B&W Cleanup) — WorkPilot",
+    "description": "Snap notes or upload photos, auto-trim borders, apply crisp black-and-white scan cleanup, export PDF, and send via 6-digit Quick Drop code.",
+    "priority": "0.9",
+    "changefreq": "weekly"
+  },
+  {
+    "path": "/print-shop-drop",
+    "tab": "drop",
+    "title": "Instant Print-Shop File Drop (6-Digit Code & QR) — WorkPilot",
+    "description": "Send PDFs and small files to any print shop or desktop with a 6-digit code, QR scan, 15-min burn-after-read expiry, and B&W 2-up/4-up preflight.",
+    "priority": "0.9",
+    "changefreq": "weekly"
+  },
+  {
+    "path": "/sign-pdf",
+    "tab": "studio",
+    "studioMode": "sign",
+    "title": "Sign PDF Online Free (Draw, Type or Upload Signature) — WorkPilot",
+    "description": "Draw with mouse or touch, type a clean signature, or extract ink from a photo and place it directly on any PDF page. Zero login, no watermark.",
+    "priority": "0.9",
+    "changefreq": "weekly"
+  },
+  {
+    "path": "/google-form-autofill",
+    "tab": "forms",
+    "title": "Google Form Autofill from Resume — WorkPilot Form Agent",
+    "description": "Extract details from your resume, match any public Google Form link automatically, review answers, and copy or autofill in one click.",
+    "priority": "0.9",
+    "changefreq": "weekly"
+  },
+  {
+    "path": "/merge-excel-and-pdf",
+    "tab": "workspace",
+    "initialPrompt": "Convert and merge Excel and PDF into one PDF",
+    "title": "Convert & Merge Excel, Word, Images & PDF Into One — WorkPilot",
+    "description": "Drop mixed Excel, Word, PowerPoint, image, and PDF files. WorkPilot auto-converts and merges everything in your exact order into one PDF.",
+    "priority": "0.9",
+    "changefreq": "weekly"
+  }
+]

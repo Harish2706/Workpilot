@@ -5,7 +5,20 @@ import { FeedbackModal } from './components/FeedbackModal';
 import { PrivacyModal } from './components/PrivacyModal';
 import type { StudioMode } from './pages/StudioPage';
 import type { CreateDropResponse } from './types';
+import seoRoutes from '../seo-routes.json';
 import { trackSelfPageview } from './utils/selfAnalytics';
+
+interface SeoRouteConfig {
+  path: string;
+  tab: PaletteTab;
+  studioMode?: StudioMode;
+  resizerPreset?: string;
+  initialPrompt?: string;
+  title: string;
+  description: string;
+}
+
+const SEO_ROUTES = seoRoutes as SeoRouteConfig[];
 
 const AdminStatsPage = lazy(() => import('./pages/AdminStatsPage').then((m) => ({ default: m.AdminStatsPage })));
 const FormAgentPage = lazy(() => import('./pages/FormAgentPage').then((m) => ({ default: m.FormAgentPage })));
@@ -32,9 +45,24 @@ function readInitialRoute(): {
   tab: PaletteTab;
   dropCode: string;
   studioMode?: StudioMode;
+  resizerPreset?: string;
+  initialPrompt?: string;
+  seoMeta?: SeoRouteConfig;
   formPreset?: string;
   demoResume?: boolean;
 } {
+  const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
+  const seoMatch = SEO_ROUTES.find((r) => r.path === cleanPath);
+  if (seoMatch) {
+    return {
+      tab: seoMatch.tab,
+      dropCode: '',
+      studioMode: seoMatch.studioMode,
+      resizerPreset: seoMatch.resizerPreset,
+      initialPrompt: seoMatch.initialPrompt,
+      seoMeta: seoMatch,
+    };
+  }
   const pathMatch = window.location.pathname.match(/^\/d\/([A-Za-z0-9-]+)\/?$/i);
   if (pathMatch) {
     return { tab: 'drop', dropCode: pathMatch[1].toUpperCase() };
@@ -67,10 +95,11 @@ export default function App() {
   const [dropCode, setDropCode] = useState<string>(initial.dropCode);
   const [createdDropHandoff, setCreatedDropHandoff] = useState<CreateDropResponse | null>(null);
   const [studioMode, setStudioMode] = useState<StudioMode | undefined>(initial.studioMode);
+  const [resizerPreset] = useState<string | undefined>(initial.resizerPreset);
   const [studioFile, setStudioFile] = useState<File | null>(null);
   const [initialFormUrl, setInitialFormUrl] = useState<string | undefined>(undefined);
   const [initialTool, setInitialTool] = useState<string | undefined>(undefined);
-  const [initialPrompt, setInitialPrompt] = useState<string | undefined>(undefined);
+  const [initialPrompt, setInitialPrompt] = useState<string | undefined>(initial.initialPrompt);
   const [initialPromptKey, setInitialPromptKey] = useState(0);
   const [pendingWorkspaceFiles, setPendingWorkspaceFiles] = useState<File[] | null>(null);
   const [pastedImage, setPastedImage] = useState<{ file: File; previewUrl: string } | null>(null);
@@ -100,9 +129,14 @@ export default function App() {
 
   useEffect(() => {
     if (isOpsStatsRoute) return;
+    if (initial.seoMeta && initial.seoMeta.tab === tab) {
+      document.title = initial.seoMeta.title;
+      trackSelfPageview(initial.seoMeta.path);
+      return;
+    }
     const routePath = tab === 'workspace' ? '/' : `/${tab}`;
     trackSelfPageview(routePath);
-  }, [tab, isOpsStatsRoute]);
+  }, [tab, isOpsStatsRoute, initial.seoMeta]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -310,6 +344,7 @@ export default function App() {
           {tab === 'studio' && (
             <StudioPage
               initialMode={studioMode}
+              initialResizerPreset={resizerPreset}
               initialFile={studioFile}
               onInitialConsumed={() => setStudioFile(null)}
               onDropCreated={(drop) => {

@@ -86,6 +86,7 @@ const PRESETS: PortalPreset[] = [
 
 interface PortalResizerPanelProps {
   initialImageFile?: File | null;
+  initialPreset?: string;
   onInitialConsumed?: () => void;
   onDropCreated?: (drop: CreateDropResponse) => void;
 }
@@ -114,23 +115,25 @@ function canvasToBlob(canvas: HTMLCanvasElement, mime: string, quality: number):
 
 export function PortalResizerPanel({
   initialImageFile,
+  initialPreset,
   onInitialConsumed,
   onDropCreated,
 }: PortalResizerPanelProps) {
+  const startPreset = PRESETS.find((p) => p.id === initialPreset) ?? PRESETS[0];
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [sourceUrl, setSourceUrl] = useState<string | null>(null);
   const [origDims, setOrigDims] = useState<{ w: number; h: number } | null>(null);
 
-  const [presetId, setPresetId] = useState<string>('passport');
-  const [targetW, setTargetW] = useState(200);
-  const [targetH, setTargetH] = useState(230);
-  const [maxKb, setMaxKb] = useState(50);
-  const [format, setFormat] = useState<'jpeg' | 'png'>('jpeg');
-  const [fitMode, setFitMode] = useState<'cover' | 'contain'>('cover');
+  const [presetId, setPresetId] = useState<string>(startPreset.id);
+  const [targetW, setTargetW] = useState(startPreset.width);
+  const [targetH, setTargetH] = useState(startPreset.height);
+  const [maxKb, setMaxKb] = useState(startPreset.maxKb);
+  const [format, setFormat] = useState<'jpeg' | 'png'>(startPreset.format);
+  const [fitMode, setFitMode] = useState<'cover' | 'contain'>(startPreset.fitMode);
   const [zoom, setZoom] = useState(1);
   const [panX, setPanX] = useState(50);
   const [panY, setPanY] = useState(50);
-  const [cleanWhiteBg, setCleanWhiteBg] = useState(false);
+  const [cleanWhiteBg, setCleanWhiteBg] = useState(startPreset.cleanWhiteBg);
   const [whiteThreshold, setWhiteThreshold] = useState(205);
 
   const [outputBlob, setOutputBlob] = useState<Blob | null>(null);

@@ -11,6 +11,7 @@ export type StudioMode = 'edit' | 'scan' | 'resizer' | 'sign' | 'doc';
 
 interface StudioPageProps {
   initialMode?: StudioMode;
+  initialResizerPreset?: string;
   initialFile?: File | null;
   onInitialConsumed?: () => void;
   onDropCreated?: (drop: CreateDropResponse) => void;
@@ -18,6 +19,7 @@ interface StudioPageProps {
 
 export function StudioPage({
   initialMode,
+  initialResizerPreset,
   initialFile,
   onInitialConsumed,
   onDropCreated,
@@ -175,6 +177,7 @@ export function StudioPage({
         <div className="wp-card p-5 sm:p-6">
           <PortalResizerPanel
             initialImageFile={pendingResizerFile}
+            initialPreset={initialResizerPreset}
             onInitialConsumed={() => setPendingResizerFile(null)}
             onDropCreated={onDropCreated}
           />
