@@ -1,11 +1,13 @@
 (function (root) {
   'use strict';
 
-  const ALLOWED_ORIGINS = new Set(['https://workpilotwp.in']);
+  const ALLOWED_ORIGINS = new Set(['https://workpilotwp.in', 'https://www.workpilotwp.in']);
   const BRIDGE_MESSAGE_TYPE = 'WORKPILOT_PROFILE_HANDOFF';
   const BRIDGE_ACK_TYPE = 'WORKPILOT_PROFILE_HANDOFF_ACK';
   const FORM_PLAN_MESSAGE_TYPE = 'WORKPILOT_FORM_PLAN_HANDOFF';
   const FORM_PLAN_ACK_TYPE = 'WORKPILOT_FORM_PLAN_ACK';
+  const BRIDGE_PING_TYPE = 'WORKPILOT_BRIDGE_PING';
+  const BRIDGE_PONG_TYPE = 'WORKPILOT_BRIDGE_PONG';
   const STORAGE_KEY_PROFILE = 'workpilot.assist.profile';
   const STORAGE_KEY_FORM_PLANS = 'workpilot.assist.formPlans';
   const MAX_STORED_FORM_PLANS = 15;
@@ -81,17 +83,30 @@
     const schemaApi = root.WPAssistSchema;
     let lastGestureAt = 0;
 
-    // Track genuine trusted user clicks on the WorkPilot page so background scripts cannot spoof handoff.
+    // Track genuine trusted user gestures (mouse, touch, or keyboard) so scripts cannot spoof handoff.
+    const markGesture = (e) => {
+      if (e.isTrusted) lastGestureAt = Date.now();
+    };
+    window.addEventListener('click', markGesture, true);
+    window.addEventListener('pointerdown', markGesture, true);
     window.addEventListener(
-      'click',
+      'keydown',
       (e) => {
-        if (e.isTrusted) lastGestureAt = Date.now();
+        if (e.isTrusted && (e.key === 'Enter' || e.key === ' ')) lastGestureAt = Date.now();
       },
       true,
     );
 
     window.addEventListener('message', (event) => {
       if (event.source !== window) return;
+
+      // 0. Lightweight liveness ping from WorkPilot UI
+      if (event.data && typeof event.data === 'object' && event.data.type === BRIDGE_PING_TYPE) {
+        if (isAllowedOrigin(event.origin)) {
+          window.postMessage({ type: BRIDGE_PONG_TYPE, ok: true }, event.origin);
+        }
+        return;
+      }
 
       // 1. Handle per-form reviewed answer plan handoff (works for EVERY normal Google Form!)
       const planResult = validateFormPlanEnvelope(event.origin, event.data, schemaApi);
@@ -198,6 +213,8 @@
     BRIDGE_ACK_TYPE,
     FORM_PLAN_MESSAGE_TYPE,
     FORM_PLAN_ACK_TYPE,
+    BRIDGE_PING_TYPE,
+    BRIDGE_PONG_TYPE,
     STORAGE_KEY_PROFILE,
     STORAGE_KEY_FORM_PLANS,
     isAllowedOrigin,

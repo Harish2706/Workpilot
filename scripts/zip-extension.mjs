@@ -36,6 +36,7 @@ function copyFiltered(src, dest) {
 
 fs.rmSync(stageDir, { recursive: true, force: true });
 fs.mkdirSync(stageDir, { recursive: true });
+fs.mkdirSync(outDir, { recursive: true });
 if (fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
 
 for (const rel of RUNTIME_ENTRIES) {
@@ -46,18 +47,32 @@ for (const rel of RUNTIME_ENTRIES) {
   copyFiltered(full, path.join(stageDir, rel));
 }
 
-if (process.platform === 'win32') {
-  execFileSync(
-    'powershell.exe',
-    [
-      '-NoProfile',
-      '-Command',
-      `Compress-Archive -Path '${stageDir}\\*' -DestinationPath '${zipPath}' -Force`,
-    ],
-    { stdio: 'inherit' },
-  );
-} else {
-  execFileSync('zip', ['-r', zipPath, '.'], { cwd: stageDir, stdio: 'inherit' });
+// Create cross-platform ZIP with POSIX forward-slash entry names (never Windows backslashes).
+const pyScript = `
+import os, sys, zipfile
+stage_dir, zip_path = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(zip_path, 'w', compression=zipfile.ZIP_DEFLATED) as zf:
+    for root, dirs, files in os.walk(stage_dir):
+        dirs.sort()
+        for f in sorted(files):
+            full = os.path.join(root, f)
+            arc = os.path.relpath(full, stage_dir).replace(os.sep, '/')
+            zf.write(full, arc)
+`;
+
+try {
+  execFileSync('python', ['-c', pyScript, stageDir, zipPath], { stdio: 'inherit' });
+} catch {
+  // Fallback to zip CLI or PowerShell if python isn't available
+  if (process.platform === 'win32') {
+    execFileSync(
+      'powershell.exe',
+      ['-NoProfile', '-Command', `Compress-Archive -Path '${stageDir}\\*' -DestinationPath '${zipPath}' -Force`],
+      { stdio: 'inherit' },
+    );
+  } else {
+    execFileSync('zip', ['-r', zipPath, '.'], { cwd: stageDir, stdio: 'inherit' });
+  }
 }
 
 fs.rmSync(stageDir, { recursive: true, force: true });

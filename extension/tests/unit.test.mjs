@@ -111,6 +111,7 @@ test('validates profile schema, strips unknown keys, rejects malformed & oversiz
 test('enforces strict bridge origin allowlist and user-gesture handoff', () => {
   // Allowed origins
   assert.equal(bridge.isAllowedOrigin('https://workpilotwp.in'), true);
+  assert.equal(bridge.isAllowedOrigin('https://www.workpilotwp.in'), true);
   assert.equal(bridge.isAllowedOrigin('http://localhost:5173'), true);
   assert.equal(bridge.isAllowedOrigin('http://127.0.0.1:4173'), true);
 

@@ -203,7 +203,7 @@ export function FormAgentPage({
   const [sendingDrop, setSendingDrop] = useState(false);
   const [dropResult, setDropResult] = useState<CreateDropResponse | null>(null);
   const [dropError, setDropError] = useState<string | null>(null);
-  const [extStatus, setExtStatus] = useState<{ kind: 'ok' | 'info' | 'err'; text: string } | null>(null);
+  const [extStatus, setExtStatus] = useState<{ kind: 'ok' | 'info' | 'err'; text: string; openUrl?: string } | null>(null);
   const [showExtInstall, setShowExtInstall] = useState(false);
   const [extInstalled, setExtInstalled] = useState(() =>
     typeof document !== 'undefined' && document.documentElement.getAttribute('data-wp-assist-bridge') === '1',
@@ -734,6 +734,15 @@ export function FormAgentPage({
     return m ? m[1] : null;
   }
 
+  function isValidGoogleFormUrl(rawUrl: string): boolean {
+    try {
+      const parsed = new URL(rawUrl.trim());
+      return parsed.protocol === 'https:' && parsed.hostname === 'docs.google.com' && parsed.pathname.startsWith('/forms/');
+    } catch {
+      return false;
+    }
+  }
+
   function handleSendToExtension(openAfter = false) {
     const answers = suggestions
       .filter((s) => s.value && s.value.trim())
@@ -749,12 +758,21 @@ export function FormAgentPage({
 
     const cleanUrl = prefillTemplateUrl.trim();
     const formId = extractGoogleFormId(cleanUrl);
+    const canOpenUrl = openAfter && isValidGoogleFormUrl(cleanUrl);
     const bridgePresent = document.documentElement.getAttribute('data-wp-assist-bridge') === '1';
     setExtInstalled(bridgePresent);
 
     if (!bridgePresent) {
       setShowExtInstall(true);
-      setExtStatus(null);
+      setExtStatus(
+        canOpenUrl
+          ? {
+              kind: 'info',
+              text: 'Install the extension to auto-show Accept/Reject chips, or open the form directly:',
+              openUrl: cleanUrl,
+            }
+          : null,
+      );
       return;
     }
 
@@ -785,6 +803,7 @@ export function FormAgentPage({
         window.removeEventListener('message', onAck);
         setSendingExt(false);
         if (event.data.ok) {
+          setShowExtInstall(false);
           setExtStatus({
             kind: 'ok',
             text: `Synced ${event.data.fieldCount} profile field(s) to WorkPilot Form Assist!`,
@@ -803,9 +822,20 @@ export function FormAgentPage({
         window.removeEventListener('message', onAck);
         setSendingExt(false);
         setShowExtInstall(true);
-        setExtStatus(null);
-      }, 900);
+        setExtStatus({ kind: 'info', text: 'Extension did not reply. Click Refresh Status after reloading the extension.' });
+      }, 2500);
       return;
+    }
+
+    // Reserve the new tab SYNCHRONOUSLY inside the click handler so Chrome/Edge popup blockers never kill the redirect!
+    const reservedTab = canOpenUrl ? window.open('about:blank', '_blank') : null;
+    if (reservedTab) {
+      try {
+        reservedTab.document.title = 'Opening Google Form…';
+        reservedTab.document.body.textContent = 'Syncing answers with WorkPilot Form Assist…';
+      } catch {
+        // ignore cross-origin restrictions
+      }
     }
 
     setSendingExt(true);
@@ -818,14 +848,26 @@ export function FormAgentPage({
       setSendingExt(false);
       if (event.data.ok) {
         setShowExtInstall(false);
+        if (canOpenUrl) {
+          if (reservedTab && !reservedTab.closed) {
+            try {
+              reservedTab.opener = null;
+              reservedTab.location.replace(cleanUrl);
+            } catch {
+              reservedTab.close();
+              window.open(cleanUrl, '_blank', 'noopener,noreferrer');
+            }
+          } else {
+            window.open(cleanUrl, '_blank', 'noopener,noreferrer');
+          }
+        }
         setExtStatus({
           kind: 'ok',
-          text: `Sent ${event.data.answerCount} reviewed answer(s) to Form Assist for this Google Form!`,
+          text: `Sent ${event.data.answerCount} reviewed answer(s) to Form Assist!`,
+          openUrl: canOpenUrl ? cleanUrl : undefined,
         });
-        if (openAfter && cleanUrl.startsWith('https://docs.google.com/forms/')) {
-          window.open(cleanUrl, '_blank', 'noopener,noreferrer');
-        }
       } else {
+        if (reservedTab && !reservedTab.closed) reservedTab.close();
         setExtStatus({ kind: 'err', text: event.data.error || 'Extension rejected form plan.' });
       }
     };
@@ -836,7 +878,7 @@ export function FormAgentPage({
         userGesture: true,
         payload: {
           formId,
-          formUrl: cleanUrl.startsWith('https://docs.google.com/forms/') ? cleanUrl : '',
+          formUrl: isValidGoogleFormUrl(cleanUrl) ? cleanUrl : '',
           title: publicFormTitle || 'Google Form',
           answers,
         },
@@ -847,9 +889,21 @@ export function FormAgentPage({
       if (settled) return;
       window.removeEventListener('message', onAck);
       setSendingExt(false);
+      if (reservedTab && !reservedTab.closed) {
+        try {
+          reservedTab.opener = null;
+          reservedTab.location.replace(cleanUrl);
+        } catch {
+          reservedTab.close();
+        }
+      }
       setShowExtInstall(true);
-      setExtStatus(null);
-    }, 900);
+      setExtStatus({
+        kind: 'info',
+        text: 'Extension did not reply in time. Make sure it is enabled, then refresh this tab.',
+        openUrl: canOpenUrl ? cleanUrl : undefined,
+      });
+    }, 2500);
   }
 
   return (
@@ -1432,7 +1486,7 @@ export function FormAgentPage({
           {extStatus && (
             <div
               role="status"
-              className={`border-2 border-[#171717] px-3 py-2 text-xs font-bold ${
+              className={`flex flex-wrap items-center justify-between gap-2 border-2 border-[#171717] px-3 py-2 text-xs font-bold ${
                 extStatus.kind === 'ok'
                   ? 'bg-[#ceff75]'
                   : extStatus.kind === 'err'
@@ -1440,7 +1494,17 @@ export function FormAgentPage({
                     : 'bg-[#ffdf38]'
               }`}
             >
-              {extStatus.text}
+              <span>{extStatus.text}</span>
+              {extStatus.openUrl && (
+                <a
+                  href={extStatus.openUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono-wp shrink-0 border-2 border-[#171717] bg-white px-2.5 py-1 text-[11px] font-bold hover:bg-[#ffdf38]"
+                >
+                  Open Google Form ↗
+                </a>
+              )}
             </div>
           )}
 
