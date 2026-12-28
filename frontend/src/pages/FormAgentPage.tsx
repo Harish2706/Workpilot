@@ -1400,40 +1400,32 @@ export function FormAgentPage({
           )}
 
           {showExtInstall && !extInstalled && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[#171717] bg-[#fffdf5] p-4">
-              <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-sm font-bold">WorkPilot Form Assist</p>
-                <p className="text-xs text-neutral-600">
-                  Install WorkPilot Form Assist once to autofill Google Forms in one click — no login required.
-                </p>
+            <div className="flex flex-wrap items-start justify-between gap-4 border-2 border-[#171717] bg-[#fffdf5] p-4">
+              <div className="min-w-0 flex-1 space-y-2.5">
+                <div>
+                  <p className="text-sm font-bold">WorkPilot Form Assist</p>
+                  <p className="text-xs text-neutral-600">
+                    Works in Chrome, Edge, Brave, Arc, and Opera — no store account or login required.
+                  </p>
+                </div>
+                <EdgeExtensionCta />
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <EdgeExtensionCta
-                  onFormsPage
-                  hasActiveFormSession={
-                    suggestions.length > 0 ||
-                    publicFormFields.length > 0 ||
-                    Object.values(profile).some((v) => v.trim().length > 0)
+              <button
+                type="button"
+                onClick={() => {
+                  const ready = document.documentElement.getAttribute('data-wp-assist-bridge') === '1';
+                  setExtInstalled(ready);
+                  if (ready) {
+                    setShowExtInstall(false);
+                    setExtStatus({ kind: 'ok', text: 'Extension connected! Click Send to autofill your form.' });
+                  } else {
+                    setExtStatus({ kind: 'info', text: 'Extension not detected yet. Refresh this tab after installing.' });
                   }
-                  targetFormUrl={prefillTemplateUrl}
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    const ready = document.documentElement.getAttribute('data-wp-assist-bridge') === '1';
-                    setExtInstalled(ready);
-                    if (ready) {
-                      setShowExtInstall(false);
-                      setExtStatus({ kind: 'ok', text: 'Extension connected! Click Send to autofill your form.' });
-                    } else {
-                      setExtStatus({ kind: 'info', text: 'Extension not detected yet. Refresh this tab after installing.' });
-                    }
-                  }}
-                  className="font-mono-wp border-2 border-[#171717] bg-white px-3 py-2 text-xs font-bold hover:bg-[#ceff75]"
-                >
-                  Refresh Status
-                </button>
-              </div>
+                }}
+                className="font-mono-wp shrink-0 border-2 border-[#171717] bg-white px-3 py-2 text-xs font-bold hover:bg-[#ceff75]"
+              >
+                Refresh Status
+              </button>
             </div>
           )}
 
