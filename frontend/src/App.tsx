@@ -24,19 +24,7 @@ const TABS: { id: PaletteTab; label: string; shortLabel: string; icon: string }[
   { id: 'history', label: 'History', shortLabel: 'History', icon: '◷' },
 ];
 
-const THEME_STORAGE_KEY = 'workpilot.theme';
 type ThemeMode = 'light' | 'dark';
-
-function readInitialTheme(): ThemeMode {
-  try {
-    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === 'dark' || saved === 'light') return saved;
-    if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) return 'dark';
-  } catch {
-    // ignore storage errors
-  }
-  return 'light';
-}
 
 const GOOGLE_FORM_URL_RE = /https?:\/\/docs\.google\.com\/forms\/[^\s]+/i;
 
@@ -92,15 +80,10 @@ export default function App() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [workspaceRefreshKey, setWorkspaceRefreshKey] = useState(0);
   const [apiState, setApiState] = useState<ApiHealthState>('warming');
-  const [theme, setTheme] = useState<ThemeMode>(readInitialTheme);
+  const [theme, setTheme] = useState<ThemeMode>('dark');
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
-    } catch {
-      // ignore storage errors
-    }
   }, [theme]);
 
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
