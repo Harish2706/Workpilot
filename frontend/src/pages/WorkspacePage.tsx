@@ -477,58 +477,82 @@ export function WorkspacePage({
               </p>
             )}
 
-            <div className="mt-7">
-              <label htmlFor="task-prompt" className="font-mono-wp block text-[11px] font-medium uppercase tracking-wider text-[var(--wp-text-muted)]">
-                What should WorkPilot do?
-              </label>
-              <textarea
-                id="task-prompt"
-                rows={3}
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                onKeyDown={(e) => {
-                  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !planning && !uploading) {
-                    e.preventDefault();
-                    void handlePlan();
-                  }
-                }}
-                placeholder="e.g. Convert report.xlsx to PDF, then combine with contract.pdf under 4 MB"
-                className="wp-input mt-2 resize-y"
-              />
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {EXAMPLES.map((ex) => (
-                  <button
-                    key={ex}
-                    type="button"
-                    onClick={() => setPrompt(ex)}
-                    className="rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-2.5 py-1 text-left text-[11px] font-medium text-[var(--wp-text-muted)] transition hover:border-[var(--wp-border-strong)] hover:text-[var(--wp-text)]"
-                  >
-                    {ex}
-                  </button>
-                ))}
-              </div>
-              <div className="mt-5 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  disabled={planning || uploading}
-                  onClick={() => void handlePlan()}
-                  className="wp-btn wp-btn-primary"
+            {/* Highlighted AI Workflow Planner Composer Card */}
+            <div className="wp-ai-composer mt-7 overflow-hidden">
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--wp-border)] bg-[var(--wp-surface-sunken)] px-4 py-2.5">
+                <label
+                  htmlFor="task-prompt"
+                  className="flex items-center gap-2 text-xs font-semibold text-[var(--wp-text)]"
                 >
-                  {planning ? 'Planning…' : 'Plan Workflow'}
-                </button>
-                {files.length === 0 && (
-                  <button
-                    type="button"
-                    disabled={uploading}
-                    onClick={loadSampleCsv}
-                    className="wp-btn wp-btn-secondary"
+                  <span
+                    aria-hidden="true"
+                    className="grid h-5 w-5 place-items-center rounded-md bg-[var(--wp-accent)] text-[10px] font-bold text-[var(--wp-accent-fg)]"
                   >
-                    Try Sample File
-                  </button>
-                )}
-                <span className="font-mono-wp self-center text-xs text-[var(--wp-text-muted)]">
-                  {orderedSelectedIds.length} selected
+                    ✦
+                  </span>
+                  <span>AI Workflow Planner</span>
+                </label>
+                <span className="hidden items-center gap-1 text-[10px] text-[var(--wp-text-muted)] sm:flex">
+                  <kbd className="wp-kbd">Ctrl</kbd>
+                  <kbd className="wp-kbd">Enter</kbd>
+                  <span>to plan</span>
                 </span>
+              </div>
+
+              <div className="p-4">
+                <textarea
+                  id="task-prompt"
+                  rows={3}
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  onKeyDown={(e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !planning && !uploading) {
+                      e.preventDefault();
+                      void handlePlan();
+                    }
+                  }}
+                  placeholder="Type anything — e.g. Remove last page, watermark DRAFT, and compress under 500 KB"
+                  className="w-full resize-y border-none bg-transparent text-[15px] leading-relaxed text-[var(--wp-text)] placeholder:text-[var(--wp-text-subtle)] focus:shadow-none focus:outline-none"
+                />
+
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {EXAMPLES.map((ex) => (
+                    <button
+                      key={ex}
+                      type="button"
+                      onClick={() => setPrompt(ex)}
+                      className="rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface-sunken)] px-2.5 py-1 text-left text-[11px] font-medium text-[var(--wp-text-muted)] transition hover:border-[var(--wp-border-strong)] hover:text-[var(--wp-text)]"
+                    >
+                      {ex}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--wp-border)] pt-3.5">
+                  <span className="font-mono-wp text-[11px] text-[var(--wp-text-muted)]">
+                    {orderedSelectedIds.length} file{orderedSelectedIds.length === 1 ? '' : 's'} selected
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {files.length === 0 && (
+                      <button
+                        type="button"
+                        disabled={uploading}
+                        onClick={loadSampleCsv}
+                        className="wp-btn wp-btn-secondary"
+                      >
+                        Try Sample File
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={planning || uploading}
+                      onClick={() => void handlePlan()}
+                      className="wp-btn wp-btn-primary"
+                    >
+                      {planning ? 'Planning…' : 'Plan Workflow →'}
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

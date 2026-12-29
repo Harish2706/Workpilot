@@ -80,7 +80,7 @@ export function StudioPage({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Studio</h1>
 
-        <div className="flex max-w-full overflow-x-auto rounded-xl border border-[var(--wp-border)] bg-[var(--wp-surface)] p-1">
+        <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-[var(--wp-border-strong)] bg-[var(--wp-surface)] p-1">
           {(
             [
               ['edit', 'PDF & Image'],
@@ -94,9 +94,9 @@ export function StudioPage({
               key={id}
               type="button"
               onClick={() => setMode(id)}
-              className={`min-h-[38px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition active:scale-[0.98] sm:min-h-[34px] sm:px-3.5 ${
+              className={`min-h-[38px] shrink-0 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition active:scale-[0.98] sm:min-h-[34px] sm:px-4 ${
                 mode === id
-                  ? 'bg-[var(--wp-accent-soft)] text-[var(--wp-accent)]'
+                  ? 'bg-[var(--wp-accent)] text-[var(--wp-accent-fg)] shadow-sm'
                   : 'text-[var(--wp-text-muted)] hover:bg-[var(--wp-surface-hover)] hover:text-[var(--wp-text)]'
               }`}
             >

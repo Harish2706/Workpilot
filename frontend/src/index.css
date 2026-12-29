@@ -452,6 +452,31 @@ a:focus-visible {
   line-height: 1;
 }
 
+/* Spotlight AI Workflow Composer Card (immediately catches the eye) */
+.wp-ai-composer {
+  background: var(--wp-surface);
+  border: 1.5px solid var(--wp-border-strong);
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+  transition: border-color 180ms var(--wp-ease), box-shadow 180ms var(--wp-ease);
+}
+html[data-theme="dark"] .wp-ai-composer {
+  border-color: rgba(229, 37, 58, 0.42);
+  box-shadow: 0 0 0 3px rgba(229, 37, 58, 0.08), 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+html[data-theme="light"] .wp-ai-composer {
+  border-color: #141413;
+  box-shadow: 0 0 0 4px rgba(255, 223, 56, 0.35), 0 10px 26px rgba(20, 20, 19, 0.07);
+}
+.wp-ai-composer:focus-within {
+  border-color: var(--wp-accent);
+  box-shadow: 0 0 0 4px var(--wp-accent-soft), 0 12px 32px rgba(0, 0, 0, 0.14);
+}
+html[data-theme="light"] .wp-ai-composer:focus-within {
+  border-color: #141413;
+  box-shadow: 0 0 0 5px rgba(255, 223, 56, 0.55), 0 12px 30px rgba(20, 20, 19, 0.10);
+}
+
 .wp-mobile-nav {
   background: var(--wp-glass-bg);
   backdrop-filter: saturate(180%) blur(20px);

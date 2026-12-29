@@ -197,10 +197,9 @@ export function DropZone({
           if (dragDepthRef.current === 0) setDragging(false);
         }}
         onDrop={handleDrop}
-        className={`cursor-pointer border-[3px] border-[#171717] p-6 text-center transition ${
-          dragging ? 'bg-[#ceff75]' : 'bg-white hover:bg-[#fffdf5]'
+        className={`wp-drop-hero flex w-full cursor-pointer flex-col items-center px-5 py-9 text-center sm:px-8 sm:py-11 ${
+          dragging ? 'wp-drop-hero-active' : ''
         } ${uploading ? 'cursor-wait opacity-85' : ''}`}
-        style={{ boxShadow: dragging ? '6px 6px 0 #171717' : '4px 4px 0 #171717' }}
       >
         <input
           ref={inputRef}
@@ -214,27 +213,48 @@ export function DropZone({
             e.target.value = '';
           }}
         />
-        <p className="pointer-events-none text-lg font-bold tracking-tight">
+
+        <div
+          aria-hidden="true"
+          className="wp-drop-icon pointer-events-none mb-4 grid h-14 w-14 place-items-center rounded-2xl text-xl"
+        >
+          ↑
+        </div>
+
+        <p className="pointer-events-none text-xl font-bold tracking-tight text-[var(--wp-text)]">
           {uploading
-            ? 'Uploading & validating files…'
+            ? 'Uploading & validating…'
             : dragging
               ? 'Release to upload files'
               : 'Drop your files here'}
         </p>
-        <p className="font-mono-wp pointer-events-none mt-1 text-[11px] text-neutral-600">
+        <p className="pointer-events-none mt-1.5 max-w-sm text-xs text-[var(--wp-text-muted)]">
           {ACCEPTED_HINT}
         </p>
-        <button
-          type="button"
-          disabled={uploading}
-          onClick={(e) => {
-            e.stopPropagation();
-            inputRef.current?.click();
-          }}
-          className="wp-btn wp-btn-secondary mt-4"
-        >
-          {uploading ? 'Checking headers…' : 'Browse files'}
-        </button>
+
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={(e) => {
+              e.stopPropagation();
+              inputRef.current?.click();
+            }}
+            className="wp-btn wp-btn-primary"
+          >
+            {uploading ? 'Checking headers…' : 'Choose files'}
+          </button>
+          <span className="pointer-events-none flex items-center gap-1.5 text-xs text-[var(--wp-text-muted)]">
+            <span>or paste</span>
+            <kbd className="wp-kbd">Ctrl</kbd>
+            <kbd className="wp-kbd">V</kbd>
+          </span>
+        </div>
+
+        <p className="pointer-events-none mt-4 inline-flex items-center gap-1.5 text-[11px] text-[var(--wp-text-muted)]">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+          <span>Auto-cleaned · Zero login</span>
+        </p>
       </div>
 
       {localWarning && (

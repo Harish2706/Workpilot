@@ -479,8 +479,8 @@ export function ProtectedTextPage({
                   const dropped = e.dataTransfer.files?.[0] ?? null;
                   if (dropped) handleSelectFile(dropped);
                 }}
-                className={`cursor-pointer border-[3px] border-dashed border-[#171717] p-7 text-center transition ${
-                  draggingFile ? 'bg-[#ceff75]' : 'bg-[#fffdf5] hover:bg-[#ffdf38]/30'
+                className={`wp-drop-hero flex w-full cursor-pointer flex-col items-center px-6 py-10 text-center sm:py-12 ${
+                  draggingFile ? 'wp-drop-hero-active' : ''
                 }`}
               >
                 <input
@@ -493,20 +493,32 @@ export function ProtectedTextPage({
                     e.target.value = '';
                   }}
                 />
+                <div
+                  aria-hidden="true"
+                  className="wp-drop-icon mb-4 grid h-14 w-14 place-items-center rounded-2xl text-xl"
+                >
+                  ⇅
+                </div>
                 {pickedFile ? (
-                  <div className="space-y-1">
-                    <p className="text-base font-bold">{pickedFile.name}</p>
-                    <p className="font-mono-wp text-xs text-neutral-600">
-                      {formatBytes(pickedFile.size)} · Click to replace
+                  <div className="space-y-1.5">
+                    <p className="text-lg font-bold tracking-tight">{pickedFile.name}</p>
+                    <p className="font-mono-wp text-xs text-[var(--wp-text-muted)]">
+                      {formatBytes(pickedFile.size)} · Ready to drop
                     </p>
+                    <span className="wp-btn wp-btn-secondary mt-3 inline-flex">Replace file</span>
                   </div>
                 ) : (
-                  <div className="space-y-1">
-                    <p className="text-base font-bold">Drop a file here or click to browse</p>
-                    <p className="font-mono-wp text-[11px] text-neutral-600">
+                  <>
+                    <p className="text-xl font-bold tracking-tight">Drop a file to send</p>
+                    <p className="mt-1.5 max-w-sm text-xs text-[var(--wp-text-muted)]">
                       PDF · Word · Excel · PPT · Images · CSV · JSON · TXT/MD · ZIP (max 5 MB)
                     </p>
-                  </div>
+                    <span className="wp-btn wp-btn-primary mt-5 inline-flex">Choose file</span>
+                    <p className="mt-4 inline-flex items-center gap-1.5 text-[11px] text-[var(--wp-text-muted)]">
+                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                      <span>6-digit code &amp; QR · Auto-expires</span>
+                    </p>
+                  </>
                 )}
               </div>
 

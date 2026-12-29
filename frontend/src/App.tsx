@@ -340,36 +340,61 @@ export default function App() {
           sidebarCollapsed ? 'w-[68px]' : 'w-[244px]'
         }`}
       >
-        {/* Brand + collapse toggle */}
-        <div className="flex h-14 items-center justify-between gap-2 border-b border-[var(--wp-border)] px-3.5">
-          <button
-            type="button"
-            onClick={() => setTab('workspace')}
-            className="flex min-w-0 items-center gap-2.5 text-left transition-transform duration-100 active:scale-[0.98]"
-          >
-            <span
-              aria-hidden="true"
-              className="wp-brand-mark-box font-mono-wp grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[var(--wp-accent)] text-[11px] font-bold text-[var(--wp-accent-fg)]"
+        {/* Brand + collapse toggle (stacked cleanly when collapsed — zero overlap) */}
+        {sidebarCollapsed ? (
+          <div className="flex flex-col items-center gap-2 border-b border-[var(--wp-border)] py-3">
+            <button
+              type="button"
+              onClick={() => setTab('workspace')}
+              title="WorkPilot Home"
+              className="transition-transform duration-100 active:scale-[0.96]"
             >
-              WP
-            </span>
-            {!sidebarCollapsed && (
+              <span
+                aria-hidden="true"
+                className="wp-brand-mark-box font-mono-wp grid h-8 w-8 place-items-center rounded-lg bg-[var(--wp-accent)] text-[11px] font-bold text-[var(--wp-accent-fg)]"
+              >
+                WP
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed(false)}
+              aria-label="Expand sidebar"
+              title="Expand sidebar"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--wp-border-strong)] bg-[var(--wp-surface)] text-xs font-bold text-[var(--wp-text)] transition hover:bg-[var(--wp-accent)] hover:text-[var(--wp-accent-fg)]"
+            >
+              »
+            </button>
+          </div>
+        ) : (
+          <div className="flex h-14 items-center justify-between gap-2 border-b border-[var(--wp-border)] px-3.5">
+            <button
+              type="button"
+              onClick={() => setTab('workspace')}
+              className="flex min-w-0 items-center gap-2.5 text-left transition-transform duration-100 active:scale-[0.98]"
+            >
+              <span
+                aria-hidden="true"
+                className="wp-brand-mark-box font-mono-wp grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[var(--wp-accent)] text-[11px] font-bold text-[var(--wp-accent-fg)]"
+              >
+                WP
+              </span>
               <span className="truncate text-[15px] font-semibold tracking-tight text-[var(--wp-text)]">
                 WorkPilot
               </span>
-            )}
-          </button>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setSidebarCollapsed((c) => !c)}
-            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[var(--wp-border)] text-xs text-[var(--wp-text-muted)] transition hover:bg-[var(--wp-surface-hover)] hover:text-[var(--wp-text)]"
-          >
-            {sidebarCollapsed ? '»' : '«'}
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed(true)}
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[var(--wp-border-strong)] bg-[var(--wp-surface)] text-xs font-semibold text-[var(--wp-text-muted)] transition hover:bg-[var(--wp-surface-hover)] hover:text-[var(--wp-text)]"
+            >
+              «
+            </button>
+          </div>
+        )}
 
         {/* Search trigger */}
         <div className="p-3 pb-2">
@@ -404,19 +429,17 @@ export default function App() {
                   }}
                   title={sidebarCollapsed ? item.label : undefined}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex w-full items-center gap-2.5 rounded-lg text-[13px] font-medium transition-colors duration-150 ${
-                    sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-2.5 py-2'
+                  className={`flex items-center gap-2.5 rounded-xl text-[13px] font-medium transition-colors duration-150 ${
+                    sidebarCollapsed ? 'mx-auto h-10 w-10 justify-center px-0' : 'w-full px-2.5 py-2'
                   } ${
                     active
-                      ? 'bg-[var(--wp-sidebar-active)] text-[var(--wp-text)]'
+                      ? 'bg-[var(--wp-sidebar-active)] font-semibold text-[var(--wp-accent-fg)]'
                       : 'text-[var(--wp-text-muted)] hover:bg-[var(--wp-surface-hover)] hover:text-[var(--wp-text)]'
                   }`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`w-5 shrink-0 text-center text-sm leading-none ${
-                      active ? 'text-[var(--wp-accent-text)]' : ''
-                    }`}
+                    className="w-5 shrink-0 text-center text-sm leading-none"
                   >
                     {item.icon}
                   </span>
@@ -566,6 +589,18 @@ export default function App() {
               </button>
 
               <div className="hidden items-center gap-2 text-xs md:flex">
+                {sidebarCollapsed && (
+                  <button
+                    type="button"
+                    onClick={() => setSidebarCollapsed(false)}
+                    aria-label="Open sidebar"
+                    title="Open sidebar"
+                    className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--wp-border-strong)] bg-[var(--wp-surface)] px-2 text-[11px] font-medium text-[var(--wp-text)] transition hover:bg-[var(--wp-surface-hover)]"
+                  >
+                    <span aria-hidden="true">☰</span>
+                    <span>Menu</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setTab('workspace')}
