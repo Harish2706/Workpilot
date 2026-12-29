@@ -83,6 +83,26 @@ export function WorkspacePage({
   const rawFilesRef = useRef<Map<number, File>>(new Map());
   const savedExecIdsRef = useRef<Set<number>>(new Set());
   const lastRunBeforeFileRef = useRef<File | null>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const lastScrolledExecRef = useRef<number | null>(null);
+
+  // Smoothly scroll directly to the Planned Workflow or Execution Tracker (clears sticky header)
+  useEffect(() => {
+    if (!planned) return;
+    const timer = window.setTimeout(() => {
+      resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [planned?.workflowId]);
+
+  useEffect(() => {
+    if (!execution || lastScrolledExecRef.current === execution.executionId) return;
+    lastScrolledExecRef.current = execution.executionId;
+    const timer = window.setTimeout(() => {
+      resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [execution?.executionId]);
 
   useEffect(() => {
     let active = true;
@@ -423,63 +443,61 @@ export function WorkspacePage({
   return (
     <div className="space-y-8">
       <section className="wp-grid-bg border-b border-[var(--wp-border)]">
-        <div className="mx-auto grid max-w-6xl gap-7 px-4 py-8 sm:gap-10 sm:px-6 sm:py-12 lg:grid-cols-[1.08fr_0.92fr] lg:items-start">
+        <div className="mx-auto grid max-w-6xl gap-5 px-4 py-5 sm:gap-7 sm:px-6 sm:py-6 lg:grid-cols-[1.12fr_0.88fr] lg:items-start">
           <div>
-            <span className="font-mono-wp inline-flex items-center gap-2 rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-3 py-1 text-[11px] font-medium text-[var(--wp-text-muted)]">
+            <span className="font-mono-wp inline-flex items-center gap-2 rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-2.5 py-0.5 text-[10px] font-medium text-[var(--wp-text-muted)]">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--wp-accent)]" />
               Zero login · Private · No watermarks
             </span>
-            <h1 className="mt-5 text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">
-              Upload any files.
-              <br />
-              <span className="mt-1 inline-block text-[var(--wp-accent)]">
+            <h1 className="mt-3 text-3xl font-bold leading-[1.06] tracking-tight sm:text-4xl lg:text-[42px]">
+              Upload any files.{' '}
+              <span className="mt-0.5 inline-block text-[var(--wp-accent)] sm:mt-1 sm:block">
                 Describe the task.
               </span>
             </h1>
-            <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-[var(--wp-text-muted)]">
-              PDF, Word, Excel, PowerPoint, images, and forms — auto-converted, chained in order,
-              and processed privately in seconds.
+            <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-[var(--wp-text-muted)]">
+              PDF, Word, Excel, PowerPoint, images, and forms — auto-converted and chained privately in seconds.
             </p>
 
-            {/* Quick-launch high-demand shortcuts (instant 1-tap value) */}
-            <div className="mt-5 flex flex-wrap gap-2">
+            {/* Quick-launch high-demand shortcuts (single-row scroll on mobile) */}
+            <div className="mt-3 flex gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
               <a
                 href="/passport-photo-resizer"
-                className="rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-3 py-1.5 text-xs font-medium text-[var(--wp-text)] transition hover:border-[var(--wp-accent)] hover:text-[var(--wp-accent-text)]"
+                className="shrink-0 rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--wp-text)] transition hover:border-[var(--wp-accent)] hover:text-[var(--wp-accent-text)]"
               >
                 Passport Photo &lt; 50KB
               </a>
               <a
                 href="/compress-pdf-to-200kb"
-                className="rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-3 py-1.5 text-xs font-medium text-[var(--wp-text)] transition hover:border-[var(--wp-accent)] hover:text-[var(--wp-accent-text)]"
+                className="shrink-0 rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--wp-text)] transition hover:border-[var(--wp-accent)] hover:text-[var(--wp-accent-text)]"
               >
                 PDF &lt; 200KB
               </a>
               <a
                 href="/print-shop-drop"
-                className="rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-3 py-1.5 text-xs font-medium text-[var(--wp-text)] transition hover:border-[var(--wp-accent)] hover:text-[var(--wp-accent-text)]"
+                className="shrink-0 rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--wp-text)] transition hover:border-[var(--wp-accent)] hover:text-[var(--wp-accent-text)]"
               >
                 Print-Shop Drop
               </a>
               <a
                 href="/google-form-autofill"
-                className="rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-3 py-1.5 text-xs font-medium text-[var(--wp-text)] transition hover:border-[var(--wp-accent)] hover:text-[var(--wp-accent-text)]"
+                className="shrink-0 rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--wp-text)] transition hover:border-[var(--wp-accent)] hover:text-[var(--wp-accent-text)]"
               >
                 Form Autofill
               </a>
             </div>
 
             {loadingFiles && (
-              <p className="font-mono-wp mt-4 rounded-lg border border-[var(--wp-border)] bg-[var(--wp-surface)] px-3 py-2 text-xs text-[var(--wp-text-muted)]">
+              <p className="font-mono-wp mt-3 rounded-lg border border-[var(--wp-border)] bg-[var(--wp-surface)] px-3 py-1.5 text-[11px] text-[var(--wp-text-muted)]">
                 {slowLoad
                   ? 'Waking up the server… free-tier cold starts can take 30–60s.'
                   : 'Connecting to workspace…'}
               </p>
             )}
 
-            {/* Highlighted AI Workflow Planner Composer Card */}
-            <div className="wp-ai-composer mt-7 overflow-hidden">
-              <div className="flex items-center justify-between gap-2 border-b border-[var(--wp-border)] bg-[var(--wp-surface-sunken)] px-4 py-2.5">
+            {/* Highlighted AI Workflow Planner Composer Card — fits above the fold! */}
+            <div className="wp-ai-composer mt-4 overflow-hidden">
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--wp-border)] bg-[var(--wp-surface-sunken)] px-3.5 py-2">
                 <label
                   htmlFor="task-prompt"
                   className="flex items-center gap-2 text-xs font-semibold text-[var(--wp-text)]"
@@ -499,10 +517,10 @@ export function WorkspacePage({
                 </span>
               </div>
 
-              <div className="p-4">
+              <div className="p-3.5">
                 <textarea
                   id="task-prompt"
-                  rows={3}
+                  rows={2}
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
                   onKeyDown={(e) => {
@@ -511,24 +529,30 @@ export function WorkspacePage({
                       void handlePlan();
                     }
                   }}
-                  placeholder="Type anything — e.g. Remove last page, watermark DRAFT, and compress under 500 KB"
-                  className="w-full resize-y border-none bg-transparent text-[15px] leading-relaxed text-[var(--wp-text)] placeholder:text-[var(--wp-text-subtle)] focus:shadow-none focus:outline-none"
+                  placeholder="Type anything — e.g. Remove last page, watermark DRAFT, compress under 500 KB"
+                  className="w-full resize-y border-none bg-transparent text-base leading-snug text-[var(--wp-text)] placeholder:text-[var(--wp-text-subtle)] focus:shadow-none focus:outline-none sm:text-[14px]"
                 />
 
-                <div className="mt-3 flex flex-wrap gap-1.5">
+                <div className="mt-2.5 flex gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
                   {EXAMPLES.map((ex) => (
                     <button
                       key={ex}
                       type="button"
                       onClick={() => setPrompt(ex)}
-                      className="rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface-sunken)] px-2.5 py-1 text-left text-[11px] font-medium text-[var(--wp-text-muted)] transition hover:border-[var(--wp-border-strong)] hover:text-[var(--wp-text)]"
+                      className="shrink-0 rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface-sunken)] px-2.5 py-1 text-left text-[11px] font-medium text-[var(--wp-text-muted)] transition hover:border-[var(--wp-border-strong)] hover:text-[var(--wp-text)]"
                     >
                       {ex}
                     </button>
                   ))}
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--wp-border)] pt-3.5">
+                {error && (
+                  <p role="alert" className="wp-badge-rose mt-2.5 px-3 py-1.5 text-[11px] font-medium">
+                    {error}
+                  </p>
+                )}
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--wp-border)] pt-3">
                   <span className="font-mono-wp text-[11px] text-[var(--wp-text-muted)]">
                     {orderedSelectedIds.length} file{orderedSelectedIds.length === 1 ? '' : 's'} selected
                   </span>
@@ -642,7 +666,7 @@ export function WorkspacePage({
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl space-y-6 px-6 pb-12">
+      <div ref={resultsRef} className="scroll-mt-20 mx-auto max-w-6xl space-y-6 px-4 pb-12 sm:px-6">
         {planned && (
           <WorkflowPreview
             key={planned.workflowId}

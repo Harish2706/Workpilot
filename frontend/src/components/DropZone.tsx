@@ -197,7 +197,7 @@ export function DropZone({
           if (dragDepthRef.current === 0) setDragging(false);
         }}
         onDrop={handleDrop}
-        className={`wp-drop-hero flex w-full cursor-pointer flex-col items-center px-5 py-9 text-center sm:px-8 sm:py-11 ${
+        className={`wp-drop-hero flex w-full cursor-pointer flex-col items-center px-5 py-6 text-center sm:px-7 sm:py-7 ${
           dragging ? 'wp-drop-hero-active' : ''
         } ${uploading ? 'cursor-wait opacity-85' : ''}`}
       >
@@ -216,23 +216,23 @@ export function DropZone({
 
         <div
           aria-hidden="true"
-          className="wp-drop-icon pointer-events-none mb-4 grid h-14 w-14 place-items-center rounded-2xl text-xl"
+          className="wp-drop-icon pointer-events-none mb-3 grid h-12 w-12 place-items-center rounded-2xl text-lg"
         >
           ↑
         </div>
 
-        <p className="pointer-events-none text-xl font-bold tracking-tight text-[var(--wp-text)]">
+        <p className="pointer-events-none text-lg font-bold tracking-tight text-[var(--wp-text)]">
           {uploading
             ? 'Uploading & validating…'
             : dragging
               ? 'Release to upload files'
               : 'Drop your files here'}
         </p>
-        <p className="pointer-events-none mt-1.5 max-w-sm text-xs text-[var(--wp-text-muted)]">
+        <p className="pointer-events-none mt-1 max-w-sm text-[11px] text-[var(--wp-text-muted)]">
           {ACCEPTED_HINT}
         </p>
 
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
           <button
             type="button"
             disabled={uploading}
@@ -244,14 +244,14 @@ export function DropZone({
           >
             {uploading ? 'Checking headers…' : 'Choose files'}
           </button>
-          <span className="pointer-events-none flex items-center gap-1.5 text-xs text-[var(--wp-text-muted)]">
+          <span className="pointer-events-none hidden items-center gap-1 text-xs text-[var(--wp-text-muted)] sm:flex">
             <span>or paste</span>
             <kbd className="wp-kbd">Ctrl</kbd>
             <kbd className="wp-kbd">V</kbd>
           </span>
         </div>
 
-        <p className="pointer-events-none mt-4 inline-flex items-center gap-1.5 text-[11px] text-[var(--wp-text-muted)]">
+        <p className="pointer-events-none mt-3 inline-flex items-center gap-1.5 text-[11px] text-[var(--wp-text-muted)]">
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
           <span>Auto-cleaned · Zero login</span>
         </p>
