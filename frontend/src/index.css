@@ -1,54 +1,57 @@
 @import "tailwindcss";
 
 /* ============================================================================
-   WORKPILOT DESIGN SYSTEM — Functional Neo-Minimalism with Selective Glass
-   Inspired by Linear, Vercel Geist, and Apple floating glass controls.
+   WORKPILOT DESIGN SYSTEM — Sleek Black / White / Red (X-inspired Editorial)
+   Default: OLED Black Dark Mode. Secondary: Warm Stone Light Mode (no glare).
+   Zero background dots, zero rainbow clutter, 1px crisp hairline borders.
    ============================================================================ */
 
-:root {
-  /* Light Mode (Default — optimal for document/PDF readability) */
-  --wp-canvas: #FAFAFA;
-  --wp-surface: #FFFFFF;
-  --wp-surface-hover: #F4F4F5;
-  --wp-surface-sunken: #F4F4F5;
-  --wp-border: #E4E4E7;
-  --wp-border-strong: #D4D4D8;
-  --wp-text: #09090B;
-  --wp-text-muted: #71717A;
-  --wp-text-subtle: #A1A1AA;
+:root,
+html[data-theme="dark"] {
+  /* Dark Mode (Default — crisp X-grade black, white, signature red) */
+  --wp-canvas: #000000;
+  --wp-surface: #0E0E10;
+  --wp-surface-hover: #18181B;
+  --wp-surface-sunken: #121215;
+  --wp-border: #262629;
+  --wp-border-strong: #3A3A3F;
+  --wp-text: #FFFFFF;
+  --wp-text-muted: #9B9DA3;
+  --wp-text-subtle: #6D7077;
 
-  /* Single Primary Brand Accent — Electric Indigo */
-  --wp-accent: #6366F1;
-  --wp-accent-hover: #4F46E5;
-  --wp-accent-soft: rgba(99, 102, 241, 0.10);
-  --wp-accent-border: rgba(99, 102, 241, 0.40);
+  /* Single Signature Brand Accent — Crisp Red */
+  --wp-accent: #E5253A;
+  --wp-accent-hover: #FF3349;
+  --wp-accent-soft: rgba(229, 37, 58, 0.14);
+  --wp-accent-border: rgba(229, 37, 58, 0.42);
+  --wp-accent-text: #FF4D60;
 
-  /* Semantic Status Colors */
+  /* Semantic Status Colors (quiet & functional) */
   --wp-emerald: #10B981;
-  --wp-emerald-soft: rgba(16, 185, 129, 0.10);
-  --wp-emerald-border: rgba(16, 185, 129, 0.30);
-  --wp-emerald-text: #047857;
+  --wp-emerald-soft: rgba(16, 185, 129, 0.12);
+  --wp-emerald-border: rgba(16, 185, 129, 0.32);
+  --wp-emerald-text: #34D399;
 
   --wp-amber: #F59E0B;
-  --wp-amber-soft: rgba(245, 158, 11, 0.10);
+  --wp-amber-soft: rgba(245, 158, 11, 0.12);
   --wp-amber-border: rgba(245, 158, 11, 0.32);
-  --wp-amber-text: #B45309;
+  --wp-amber-text: #FBBF24;
 
-  --wp-rose: #F43F5E;
-  --wp-rose-soft: rgba(244, 63, 94, 0.10);
-  --wp-rose-border: rgba(244, 63, 94, 0.30);
-  --wp-rose-text: #BE123C;
+  --wp-rose: #E5253A;
+  --wp-rose-soft: rgba(229, 37, 58, 0.14);
+  --wp-rose-border: rgba(229, 37, 58, 0.38);
+  --wp-rose-text: #FF5C6E;
 
-  /* Selective Apple-Style Glass Surfaces */
-  --wp-glass-bg: rgba(255, 255, 255, 0.82);
-  --wp-glass-border: rgba(228, 228, 231, 0.85);
-  --wp-glass-shadow: 0 12px 32px rgba(9, 9, 11, 0.08), 0 2px 6px rgba(9, 9, 11, 0.04);
-  --wp-backdrop: rgba(9, 9, 11, 0.24);
-  --wp-card-shadow: 0 1px 2px rgba(9, 9, 11, 0.04);
-  --wp-shimmer-a: #F4F4F5;
-  --wp-shimmer-b: #E4E4E7;
+  /* Selective Apple-Style Glass (floating toolbars, header on scroll, bottom nav) */
+  --wp-glass-bg: rgba(10, 10, 12, 0.80);
+  --wp-glass-border: rgba(255, 255, 255, 0.10);
+  --wp-glass-shadow: 0 20px 52px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --wp-backdrop: rgba(0, 0, 0, 0.62);
+  --wp-card-shadow: none;
+  --wp-shimmer-a: #121215;
+  --wp-shimmer-b: #1F1F24;
 
-  /* Legacy var aliases kept for safety */
+  /* Legacy var aliases */
   --wp-ink: var(--wp-text);
   --wp-paper: var(--wp-canvas);
   --wp-yellow: var(--wp-accent);
@@ -57,47 +60,49 @@
   --wp-orange: var(--wp-rose-soft);
 
   --wp-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  color-scheme: light;
+  color-scheme: dark;
 }
 
-html[data-theme="dark"] {
-  /* Dark Mode — Rich Zinc Black (zero harsh #000000) */
-  --wp-canvas: #09090B;
-  --wp-surface: #121215;
-  --wp-surface-hover: #1C1C21;
-  --wp-surface-sunken: #18181B;
-  --wp-border: #27272A;
-  --wp-border-strong: #3F3F46;
-  --wp-text: #FAFAFA;
-  --wp-text-muted: #A1A1AA;
-  --wp-text-subtle: #71717A;
+html[data-theme="light"] {
+  /* Light Mode — Warm Editorial Stone (easy on the eyes, NOT blinding all-white) */
+  --wp-canvas: #F3F2EF;
+  --wp-surface: #FFFFFF;
+  --wp-surface-hover: #EAE8E3;
+  --wp-surface-sunken: #ECEAE5;
+  --wp-border: #DCD9D2;
+  --wp-border-strong: #C4C0B7;
+  --wp-text: #111111;
+  --wp-text-muted: #5F5E5B;
+  --wp-text-subtle: #8C8A84;
 
-  --wp-accent: #6366F1;
-  --wp-accent-hover: #4F46E5;
-  --wp-accent-soft: rgba(99, 102, 241, 0.14);
-  --wp-accent-border: rgba(99, 102, 241, 0.45);
+  --wp-accent: #DC2626;
+  --wp-accent-hover: #B91C1C;
+  --wp-accent-soft: rgba(220, 38, 38, 0.09);
+  --wp-accent-border: rgba(220, 38, 38, 0.34);
+  --wp-accent-text: #C81E1E;
 
-  --wp-emerald-soft: rgba(16, 185, 129, 0.14);
-  --wp-emerald-border: rgba(16, 185, 129, 0.32);
-  --wp-emerald-text: #34D399;
+  --wp-emerald-soft: rgba(16, 185, 129, 0.10);
+  --wp-emerald-border: rgba(16, 185, 129, 0.30);
+  --wp-emerald-text: #047857;
 
-  --wp-amber-soft: rgba(245, 158, 11, 0.14);
-  --wp-amber-border: rgba(245, 158, 11, 0.34);
-  --wp-amber-text: #FBBF24;
+  --wp-amber-soft: rgba(245, 158, 11, 0.11);
+  --wp-amber-border: rgba(245, 158, 11, 0.32);
+  --wp-amber-text: #B45309;
 
-  --wp-rose-soft: rgba(244, 63, 94, 0.14);
-  --wp-rose-border: rgba(244, 63, 94, 0.34);
-  --wp-rose-text: #FB7185;
+  --wp-rose: #DC2626;
+  --wp-rose-soft: rgba(220, 38, 38, 0.09);
+  --wp-rose-border: rgba(220, 38, 38, 0.30);
+  --wp-rose-text: #B91C1C;
 
-  --wp-glass-bg: rgba(18, 18, 21, 0.80);
-  --wp-glass-border: rgba(255, 255, 255, 0.10);
-  --wp-glass-shadow: 0 18px 48px rgba(0, 0, 0, 0.50), 0 2px 8px rgba(0, 0, 0, 0.30);
-  --wp-backdrop: rgba(0, 0, 0, 0.54);
-  --wp-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --wp-shimmer-a: #18181B;
-  --wp-shimmer-b: #27272A;
+  --wp-glass-bg: rgba(243, 242, 239, 0.84);
+  --wp-glass-border: rgba(17, 17, 17, 0.10);
+  --wp-glass-shadow: 0 12px 32px rgba(17, 17, 17, 0.08), 0 2px 6px rgba(17, 17, 17, 0.04);
+  --wp-backdrop: rgba(17, 17, 17, 0.28);
+  --wp-card-shadow: 0 1px 2px rgba(17, 17, 17, 0.04);
+  --wp-shimmer-a: #EAE8E3;
+  --wp-shimmer-b: #DCD9D2;
 
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 * {
@@ -119,12 +124,12 @@ body {
 }
 
 h1, h2, h3, h4 {
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   color: var(--wp-text);
 }
 
 ::selection {
-  background: rgba(99, 102, 241, 0.25);
+  background: rgba(229, 37, 58, 0.30);
   color: var(--wp-text);
 }
 
@@ -167,19 +172,18 @@ pre {
 }
 
 /* ============================================================================
-   CORE PRIMITIVES — Flat Hairline Cards, Crisp Buttons, Inputs, Glass Pills
+   CORE PRIMITIVES — Pure Solid Surfaces (NO DOTS), Hairline Borders, Glass Pills
    ============================================================================ */
 
 .wp-grid-bg {
   background-color: var(--wp-canvas);
-  background-image: radial-gradient(var(--wp-border) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-image: none;
 }
 
 .wp-card {
   background: var(--wp-surface);
   border: 1px solid var(--wp-border);
-  border-radius: 12px;
+  border-radius: 14px;
   box-shadow: var(--wp-card-shadow);
   color: var(--wp-text);
   transition: border-color 160ms var(--wp-ease), background-color 160ms var(--wp-ease);
@@ -188,7 +192,7 @@ pre {
 .wp-card-sm {
   background: var(--wp-surface);
   border: 1px solid var(--wp-border);
-  border-radius: 10px;
+  border-radius: 12px;
   box-shadow: none;
   color: var(--wp-text);
   transition: border-color 160ms var(--wp-ease), background-color 160ms var(--wp-ease);
@@ -196,8 +200,8 @@ pre {
 
 .wp-glass-toolbar {
   background: var(--wp-glass-bg);
-  backdrop-filter: saturate(160%) blur(16px);
-  -webkit-backdrop-filter: saturate(160%) blur(16px);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
   border: 1px solid var(--wp-glass-border);
   box-shadow: var(--wp-glass-shadow);
 }
@@ -207,15 +211,15 @@ pre {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  min-height: 38px;
-  padding: 0.5rem 0.95rem;
-  border-radius: 8px;
+  min-height: 40px;
+  padding: 0.5rem 1.05rem;
+  border-radius: 999px;
   border: 1px solid var(--wp-border);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  font-weight: 500;
+  font-weight: 600;
   font-size: 0.8125rem;
   line-height: 1.25;
-  letter-spacing: -0.006em;
+  letter-spacing: -0.01em;
   cursor: pointer;
   touch-action: manipulation;
   box-shadow: none;
@@ -236,23 +240,14 @@ pre {
   cursor: not-allowed;
 }
 
-.wp-btn-primary {
-  background: var(--wp-accent);
-  border-color: var(--wp-accent);
-  color: #FFFFFF;
-}
-
-.wp-btn-primary:hover:not(:disabled) {
-  background: var(--wp-accent-hover);
-  border-color: var(--wp-accent-hover);
-}
-
+.wp-btn-primary,
 .wp-btn-lime {
   background: var(--wp-accent);
   border-color: var(--wp-accent);
   color: #FFFFFF;
 }
 
+.wp-btn-primary:hover:not(:disabled),
 .wp-btn-lime:hover:not(:disabled) {
   background: var(--wp-accent-hover);
   border-color: var(--wp-accent-hover);
@@ -260,13 +255,13 @@ pre {
 
 .wp-btn-secondary {
   background: var(--wp-surface);
-  border-color: var(--wp-border);
+  border-color: var(--wp-border-strong);
   color: var(--wp-text);
 }
 
 .wp-btn-secondary:hover:not(:disabled) {
   background: var(--wp-surface-hover);
-  border-color: var(--wp-border-strong);
+  border-color: var(--wp-text-subtle);
 }
 
 .wp-btn-danger {
@@ -276,8 +271,8 @@ pre {
 }
 
 .wp-btn-danger:hover:not(:disabled) {
-  background: var(--wp-rose);
-  border-color: var(--wp-rose);
+  background: var(--wp-accent);
+  border-color: var(--wp-accent);
   color: #FFFFFF;
 }
 
@@ -290,7 +285,7 @@ pre {
   input[type="url"],
   textarea,
   select {
-    border-radius: 8px;
+    border-radius: 10px;
     border: 1px solid var(--wp-border);
     background-color: var(--wp-surface);
     color: var(--wp-text);
@@ -301,12 +296,12 @@ pre {
 
 .wp-input {
   width: 100%;
-  border-radius: 8px;
+  border-radius: 10px;
   border: 1px solid var(--wp-border);
   background-color: var(--wp-surface);
   color: var(--wp-text);
   box-shadow: none;
-  padding: 0.5625rem 0.75rem;
+  padding: 0.625rem 0.875rem;
   font-size: 0.875rem;
   transition: border-color 150ms var(--wp-ease), box-shadow 150ms var(--wp-ease), background-color 150ms var(--wp-ease);
 }
@@ -330,7 +325,7 @@ a:focus-visible {
   color: var(--wp-text-subtle);
 }
 
-/* Shimmer skeleton loader for async views & cold starts */
+/* Shimmer skeleton loader */
 @keyframes wp-shimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
@@ -340,28 +335,28 @@ a:focus-visible {
   background: linear-gradient(90deg, var(--wp-shimmer-a) 25%, var(--wp-shimmer-b) 50%, var(--wp-shimmer-a) 75%);
   background-size: 200% 100%;
   animation: wp-shimmer 1.6s var(--wp-ease) infinite;
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
-/* Frosted modal backdrop & sheet */
+/* Frosted modal backdrop */
 .wp-sheet-backdrop {
   background-color: var(--wp-backdrop);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 /* Header & Mobile Nav */
 .wp-header {
   background: var(--wp-canvas);
-  border-bottom: 1px solid transparent;
+  border-bottom: 1px solid var(--wp-border);
   transition: border-color 180ms var(--wp-ease), background-color 180ms var(--wp-ease);
 }
 
 .wp-header-scrolled {
   background: var(--wp-glass-bg);
-  backdrop-filter: saturate(160%) blur(18px);
-  -webkit-backdrop-filter: saturate(160%) blur(18px);
-  border-bottom-color: var(--wp-border);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom-color: var(--wp-glass-border);
 }
 
 .wp-mobile-nav {
@@ -371,7 +366,7 @@ a:focus-visible {
   border-top: 1px solid var(--wp-glass-border);
 }
 
-/* Subtle semantic pill helpers */
+/* Semantic pill helpers */
 .wp-badge-emerald {
   background: var(--wp-emerald-soft);
   border: 1px solid var(--wp-emerald-border);
@@ -393,23 +388,19 @@ a:focus-visible {
 .wp-badge-indigo {
   background: var(--wp-accent-soft);
   border: 1px solid var(--wp-accent-border);
-  color: var(--wp-accent);
+  color: var(--wp-accent-text);
   border-radius: 999px;
 }
 
-/* Global tactile button physics */
 button,
 a[role="button"] {
   touch-action: manipulation;
 }
 
 /* ============================================================================
-   UNIFIED NEO-MINIMALIST REMAP FOR EXISTING VIEWS (Light + Dark)
-   Replaces legacy heavy yellow/purple/black neo-brutalist utility tokens with
-   restrained monochrome surfaces + hairline 1px borders + Electric Indigo accent.
+   UNIFIED BLACK / WHITE / RED REMAP FOR ALL EXISTING VIEWS
    ============================================================================ */
 
-/* Strip harsh boxy inline offset shadows across all legacy components */
 [style*="box-shadow: 3px 3px 0"],
 [style*="box-shadow: 4px 4px 0"],
 [style*="box-shadow: 6px 6px 0"],
@@ -422,7 +413,6 @@ a[role="button"] {
   border-radius: 12px;
 }
 
-/* Normalize thick 2px/3px black borders into crisp 1px hairlines */
 .border-\[\#171717\],
 .border-neutral-300,
 .border-neutral-400 {
@@ -445,7 +435,6 @@ a[role="button"] {
   border-left-width: 1px !important;
 }
 
-/* Clean neutral surface mapping */
 .bg-\[\#fffdf5\] {
   background-color: var(--wp-canvas) !important;
   color: var(--wp-text);
@@ -468,7 +457,6 @@ a[role="button"] {
   background-color: var(--wp-surface-hover) !important;
 }
 
-/* Crisp typography hierarchy */
 .text-\[\#171717\],
 .text-neutral-900,
 .text-neutral-800 {
@@ -481,27 +469,26 @@ a[role="button"] {
   color: var(--wp-text-muted) !important;
 }
 
-/* Divider overrides for Tailwind v4 */
 .divide-neutral-300 > :not(:last-child),
 .divide-neutral-200 > :not(:last-child) {
   border-color: var(--wp-border) !important;
 }
 
-/* Primary Indigo remap for legacy active/CTA yellow tokens */
+/* Signature Red remap for legacy active/CTA yellow tokens */
 .bg-\[\#ffdf38\] {
   background-color: var(--wp-accent-soft) !important;
   border-color: var(--wp-accent-border) !important;
-  color: var(--wp-accent) !important;
+  color: var(--wp-accent-text) !important;
 }
 
-/* Auto-matched / highlighted secondary purple → subtle translucent Indigo */
+/* Secondary highlight → crisp neutral or subtle red tint */
 .bg-\[\#c4adff\] {
-  background-color: var(--wp-accent-soft) !important;
-  border-color: var(--wp-accent-border) !important;
+  background-color: var(--wp-surface-hover) !important;
+  border-color: var(--wp-border-strong) !important;
   color: var(--wp-text) !important;
 }
 
-/* Hero headline highlight — crisp Indigo accent text, zero loud sticker box */
+/* Hero headline highlight — sharp crisp editorial red text */
 h1 span.bg-\[\#c4adff\] {
   background: transparent !important;
   border: none !important;
@@ -510,13 +497,13 @@ h1 span.bg-\[\#c4adff\] {
   box-shadow: none !important;
 }
 
-/* Showcase cards → clean monochrome cards with subtle Indigo eyebrow */
+/* Showcase cards — clean flat black/white editorial cards with red label */
 .wp-card.bg-\[\#c4adff\],
 .wp-card.bg-\[\#ceff75\],
 .wp-card.bg-\[\#ff8d63\] {
   background: var(--wp-surface) !important;
   border: 1px solid var(--wp-border) !important;
-  border-radius: 12px !important;
+  border-radius: 14px !important;
   box-shadow: var(--wp-card-shadow) !important;
   color: var(--wp-text) !important;
 }
@@ -529,10 +516,9 @@ h1 span.bg-\[\#c4adff\] {
 .wp-card.bg-\[\#c4adff\] p:first-child,
 .wp-card.bg-\[\#ceff75\] p:first-child,
 .wp-card.bg-\[\#ff8d63\] p:first-child {
-  color: var(--wp-accent) !important;
+  color: var(--wp-accent-text) !important;
 }
 
-/* Semantic Status Colors — Emerald (done/exact), Amber (warning/pending), Rose (error) */
 .bg-\[\#ceff75\] {
   background-color: var(--wp-emerald-soft) !important;
   border-color: var(--wp-emerald-border) !important;
@@ -580,7 +566,6 @@ h1 span.bg-\[\#c4adff\] {
   color: var(--wp-rose-text) !important;
 }
 
-/* Dark header strips (ExecutionTracker, banners) → restrained elevated zinc */
 .bg-\[\#171717\] {
   background-color: var(--wp-surface-sunken) !important;
   color: var(--wp-text) !important;
@@ -592,31 +577,30 @@ h1 span.bg-\[\#c4adff\] {
 
 .bg-\[\#171717\]\/45 {
   background-color: var(--wp-backdrop) !important;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 /* Floating feedback pill */
 .wp-fab-feedback {
   background: var(--wp-surface) !important;
-  border: 1px solid var(--wp-border) !important;
+  border: 1px solid var(--wp-border-strong) !important;
   border-radius: 999px !important;
   color: var(--wp-text) !important;
   box-shadow: var(--wp-glass-shadow) !important;
 }
 .wp-fab-feedback:hover {
-  background: var(--wp-surface-hover) !important;
-  border-color: var(--wp-border-strong) !important;
+  border-color: var(--wp-accent) !important;
+  color: var(--wp-accent-text) !important;
 }
 
-/* Modal dialogs → crisp rounded-xl on desktop, native bottom sheet on mobile */
 [role="dialog"] > div {
-  border-radius: 14px;
+  border-radius: 16px;
   border: 1px solid var(--wp-border);
   box-shadow: var(--wp-glass-shadow);
 }
 
-/* Ensure header WP brand mark looks sharp & iconic in Indigo */
+/* Iconic crisp red WP brand badge */
 header .wp-brand-mark {
   background: var(--wp-accent) !important;
   color: #FFFFFF !important;
@@ -625,10 +609,9 @@ header .wp-brand-mark {
 }
 
 /* ============================================================================
-   MOBILE & NATIVE TOUCH ERGONOMICS (<768px / <640px)
+   MOBILE & NATIVE TOUCH ERGONOMICS
    ============================================================================ */
 @media (max-width: 767px) {
-  /* Prevent iOS Safari auto-zoom on input focus */
   input[type="text"],
   input[type="password"],
   input[type="email"],
@@ -643,7 +626,7 @@ header .wp-brand-mark {
 
   .wp-btn {
     min-height: 44px;
-    padding: 0.625rem 1rem;
+    padding: 0.625rem 1.125rem;
   }
 }
 
@@ -651,8 +634,8 @@ header .wp-brand-mark {
   [role="dialog"] > div.wp-bottom-sheet {
     border-bottom-left-radius: 0 !important;
     border-bottom-right-radius: 0 !important;
-    border-top-left-radius: 16px !important;
-    border-top-right-radius: 16px !important;
+    border-top-left-radius: 18px !important;
+    border-top-right-radius: 18px !important;
     border-left: none !important;
     border-right: none !important;
     border-bottom: none !important;

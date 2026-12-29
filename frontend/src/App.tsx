@@ -115,7 +115,7 @@ export default function App() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [workspaceRefreshKey, setWorkspaceRefreshKey] = useState(0);
   const [apiState, setApiState] = useState<ApiHealthState>('warming');
-  const [theme, setTheme] = useState<ThemeMode>('light');
+  const [theme, setTheme] = useState<ThemeMode>('dark');
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {

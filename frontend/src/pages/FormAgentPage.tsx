@@ -1287,7 +1287,7 @@ export function FormAgentPage({
                     <div
                       key={item.id}
                       className={`grid gap-2.5 p-3.5 transition md:grid-cols-[210px_1fr_auto] md:items-center ${
-                        isAutoMatched ? 'bg-indigo-500/[0.04]' : 'hover:bg-[var(--wp-surface-hover)]'
+                        isAutoMatched ? 'bg-[var(--wp-accent-soft)]/50' : 'hover:bg-[var(--wp-surface-hover)]'
                       }`}
                     >
                       <div className="min-w-0">
@@ -1296,7 +1296,7 @@ export function FormAgentPage({
                           value={item.label}
                           onChange={(e) => updateSuggestionLabel(item.id, e.target.value)}
                           aria-label={`Field label for ${item.id}`}
-                          className="w-full border-none bg-transparent text-xs font-medium text-[var(--wp-text)] focus:bg-[var(--wp-surface)] focus:shadow-none focus:outline-none focus:ring-1 focus:ring-[#6366F1]"
+                          className="w-full border-none bg-transparent text-xs font-medium text-[var(--wp-text)] focus:bg-[var(--wp-surface)] focus:shadow-none focus:outline-none focus:ring-1 focus:ring-[var(--wp-accent)]"
                         />
                         <span
                           className={`font-mono-wp mt-1 inline-block rounded-full border px-2 py-0.5 text-[9px] font-medium uppercase ${badge.bg}`}
@@ -1311,9 +1311,9 @@ export function FormAgentPage({
                         onChange={(e) => updateSuggestionValue(item.id, e.target.value)}
                         placeholder={item.isCheckbox ? 'Option 1, Option 2' : 'Type answer…'}
                         aria-label={`Answer for ${item.label}`}
-                        className={`w-full rounded-lg border px-3 py-2 text-sm text-[var(--wp-text)] transition focus:border-[#6366F1] focus:outline-none ${
+                        className={`w-full rounded-lg border px-3 py-2 text-sm text-[var(--wp-text)] transition focus:border-[var(--wp-accent)] focus:outline-none ${
                           isAutoMatched
-                            ? 'border-indigo-500/40 bg-indigo-500/10'
+                            ? 'border-[var(--wp-accent-border)] bg-[var(--wp-accent-soft)]'
                             : 'border-[var(--wp-border)] bg-[var(--wp-surface)]'
                         }`}
                       />

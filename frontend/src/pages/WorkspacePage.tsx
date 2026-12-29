@@ -423,34 +423,63 @@ export function WorkspacePage({
 
   return (
     <div className="space-y-8">
-      <section className="wp-grid-bg border-b-[3px] border-[#171717]">
-        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-7 sm:gap-8 sm:px-6 sm:py-10 lg:grid-cols-[1.08fr_0.92fr] lg:items-start">
+      <section className="wp-grid-bg border-b border-[var(--wp-border)]">
+        <div className="mx-auto grid max-w-6xl gap-7 px-4 py-8 sm:gap-10 sm:px-6 sm:py-12 lg:grid-cols-[1.08fr_0.92fr] lg:items-start">
           <div>
-            <span className="font-mono-wp inline-block border-2 border-[#171717] bg-white px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider">
-              No login · Auto-convert · Hybrid OSS Engine
+            <span className="font-mono-wp inline-flex items-center gap-2 rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-3 py-1 text-[11px] font-medium text-[var(--wp-text-muted)]">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--wp-accent)]" />
+              Zero login · Private · No watermarks
             </span>
-            <h1 className="mt-4 text-4xl font-bold leading-[1.02] tracking-tight sm:text-5xl">
+            <h1 className="mt-5 text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">
               Upload any files.
               <br />
-              <span className="mt-2 inline-block border-[3px] border-[#171717] bg-[#c4adff] px-2 pb-1">
+              <span className="mt-1 inline-block text-[var(--wp-accent)]">
                 Describe the task.
               </span>
             </h1>
-            <p className="mt-4 max-w-xl text-base leading-relaxed">
-              Mix PDF, Word, Excel, PowerPoint, CSV, Images, and Markdown — WorkPilot auto-plans
-              conversions, chains steps in your exact order, and checks every output file.
+            <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-[var(--wp-text-muted)]">
+              PDF, Word, Excel, PowerPoint, images, and forms — auto-converted, chained in order,
+              and processed privately in seconds.
             </p>
 
+            {/* Quick-launch high-demand shortcuts (instant 1-tap value) */}
+            <div className="mt-5 flex flex-wrap gap-2">
+              <a
+                href="/passport-photo-resizer"
+                className="rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-3 py-1.5 text-xs font-medium text-[var(--wp-text)] transition hover:border-[var(--wp-accent)] hover:text-[var(--wp-accent-text)]"
+              >
+                Passport Photo &lt; 50KB
+              </a>
+              <a
+                href="/compress-pdf-to-200kb"
+                className="rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-3 py-1.5 text-xs font-medium text-[var(--wp-text)] transition hover:border-[var(--wp-accent)] hover:text-[var(--wp-accent-text)]"
+              >
+                PDF &lt; 200KB
+              </a>
+              <a
+                href="/print-shop-drop"
+                className="rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-3 py-1.5 text-xs font-medium text-[var(--wp-text)] transition hover:border-[var(--wp-accent)] hover:text-[var(--wp-accent-text)]"
+              >
+                Print-Shop Drop
+              </a>
+              <a
+                href="/google-form-autofill"
+                className="rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-3 py-1.5 text-xs font-medium text-[var(--wp-text)] transition hover:border-[var(--wp-accent)] hover:text-[var(--wp-accent-text)]"
+              >
+                Form Autofill
+              </a>
+            </div>
+
             {loadingFiles && (
-              <p className="font-mono-wp mt-4 border-2 border-[#171717] bg-white px-3 py-2 text-xs font-bold">
+              <p className="font-mono-wp mt-4 rounded-lg border border-[var(--wp-border)] bg-[var(--wp-surface)] px-3 py-2 text-xs text-[var(--wp-text-muted)]">
                 {slowLoad
                   ? 'Waking up the server… free-tier cold starts can take 30–60s.'
                   : 'Connecting to workspace…'}
               </p>
             )}
 
-            <div className="mt-6">
-              <label htmlFor="task-prompt" className="font-mono-wp block text-xs font-bold uppercase">
+            <div className="mt-7">
+              <label htmlFor="task-prompt" className="font-mono-wp block text-[11px] font-medium uppercase tracking-wider text-[var(--wp-text-muted)]">
                 What should WorkPilot do?
               </label>
               <textarea
@@ -467,39 +496,39 @@ export function WorkspacePage({
                 placeholder="e.g. Convert report.xlsx to PDF, then combine with contract.pdf under 4 MB"
                 className="wp-input mt-2 resize-y"
               />
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 flex flex-wrap gap-1.5">
                 {EXAMPLES.map((ex) => (
                   <button
                     key={ex}
                     type="button"
                     onClick={() => setPrompt(ex)}
-                    className="font-mono-wp border-2 border-[#171717] bg-white px-2.5 py-1 text-left text-[11px] font-medium hover:bg-[#ceff75]"
+                    className="rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-2.5 py-1 text-left text-[11px] font-medium text-[var(--wp-text-muted)] transition hover:border-[var(--wp-border-strong)] hover:text-[var(--wp-text)]"
                   >
                     {ex}
                   </button>
                 ))}
               </div>
-              <div className="mt-5 flex flex-wrap gap-3">
+              <div className="mt-5 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   disabled={planning || uploading}
                   onClick={() => void handlePlan()}
-                  className="wp-btn wp-btn-secondary"
+                  className="wp-btn wp-btn-primary"
                 >
-                  {planning ? 'Planning DAG…' : 'Plan Workflow'}
+                  {planning ? 'Planning…' : 'Plan Workflow'}
                 </button>
                 {files.length === 0 && (
                   <button
                     type="button"
                     disabled={uploading}
                     onClick={loadSampleCsv}
-                    className="wp-btn wp-btn-lime"
+                    className="wp-btn wp-btn-secondary"
                   >
                     Try Sample File
                   </button>
                 )}
-                <span className="font-mono-wp self-center text-xs font-bold">
-                  {orderedSelectedIds.length} file(s) selected
+                <span className="font-mono-wp self-center text-xs text-[var(--wp-text-muted)]">
+                  {orderedSelectedIds.length} selected
                 </span>
               </div>
             </div>
