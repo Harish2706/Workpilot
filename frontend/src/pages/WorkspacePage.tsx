@@ -530,7 +530,7 @@ export function WorkspacePage({
                     }
                   }}
                   placeholder="Type anything — e.g. Remove last page, watermark DRAFT, compress under 500 KB"
-                  className="w-full resize-y border-none bg-transparent text-base leading-snug text-[var(--wp-text)] placeholder:text-[var(--wp-text-subtle)] focus:shadow-none focus:outline-none sm:text-[14px]"
+                  className="wp-composer-input w-full resize-none bg-transparent text-base leading-snug text-[var(--wp-text)] placeholder:text-[var(--wp-text-subtle)] sm:text-[14px]"
                 />
 
                 <div className="mt-2.5 flex min-w-0 max-w-full flex-wrap gap-1.5">

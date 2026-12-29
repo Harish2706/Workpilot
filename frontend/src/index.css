@@ -329,11 +329,22 @@ html[data-theme="light"] ::selection {
 }
 
 .wp-input:focus,
-textarea:focus,
+textarea:focus:not(.wp-composer-input),
 select:focus,
-input:focus-visible {
+input:focus-visible:not(.wp-composer-input) {
   border-color: var(--wp-accent);
   box-shadow: 0 0 0 3px var(--wp-accent-soft);
+  outline: none;
+}
+
+.wp-composer-input,
+.wp-composer-input:hover,
+.wp-composer-input:focus,
+.wp-composer-input:focus-visible {
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
   outline: none;
 }
 
