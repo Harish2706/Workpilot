@@ -108,10 +108,7 @@ export function StudioPage({
 
       {mode === 'edit' && (
         !file ? (
-          <div className="mx-auto max-w-2xl space-y-5 py-8 text-center">
-            <p className="text-base text-neutral-600">
-              Open a PDF to view, zoom, rearrange, rotate, or delete pages—or open an image to crop and clean its background.
-            </p>
+          <div className="mx-auto flex min-h-[58dvh] max-w-2xl flex-col items-center justify-center py-8">
             <div
               role="button"
               tabIndex={0}
@@ -132,10 +129,9 @@ export function StudioPage({
                 setDragging(false);
                 openFile(e.dataTransfer.files?.[0] ?? null);
               }}
-              className={`cursor-pointer border-[3px] border-dashed border-[#171717] p-12 transition ${
-                dragging ? 'bg-[#ceff75]' : 'bg-white hover:bg-[#ffdf38]/25'
+              className={`wp-drop-hero flex w-full cursor-pointer flex-col items-center px-6 py-14 text-center sm:px-12 sm:py-16 ${
+                dragging ? 'wp-drop-hero-active' : ''
               }`}
-              style={{ boxShadow: '6px 6px 0 #171717' }}
             >
               <input
                 ref={inputRef}
@@ -147,12 +143,38 @@ export function StudioPage({
                   e.target.value = '';
                 }}
               />
-              <p className="text-xl font-bold">Drop a PDF or image to open</p>
-              <p className="font-mono-wp mt-2 text-xs text-neutral-500">PDF · PNG · JPG · WebP</p>
-              <span className="wp-btn wp-btn-primary mt-6 inline-flex">Choose File</span>
+
+              <div
+                aria-hidden="true"
+                className="wp-drop-icon mb-6 grid h-16 w-16 place-items-center rounded-2xl text-2xl"
+              >
+                ✦
+              </div>
+
+              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                Drop a PDF or image to edit
+              </h2>
+              <p className="mt-2 max-w-md text-sm text-[var(--wp-text-muted)]">
+                PDF, PNG, JPG, WebP — rearrange pages, zoom, crop, or clean backgrounds
+              </p>
+
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                <span className="wp-btn wp-btn-primary">Choose file</span>
+                <span className="flex items-center gap-1.5 text-xs text-[var(--wp-text-muted)]">
+                  <span>or paste</span>
+                  <kbd className="wp-kbd">Ctrl</kbd>
+                  <kbd className="wp-kbd">V</kbd>
+                </span>
+              </div>
+
+              <p className="mt-6 inline-flex items-center gap-1.5 text-xs text-[var(--wp-text-muted)]">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#10B981]" />
+                <span>Your files stay on this device</span>
+              </p>
             </div>
+
             {error && (
-              <div role="alert" className="border-2 border-[#171717] bg-[#ff8d63] px-4 py-2 text-sm font-bold">
+              <div role="alert" className="wp-badge-rose mt-4 w-full px-4 py-2.5 text-center text-xs font-medium">
                 {error}
               </div>
             )}

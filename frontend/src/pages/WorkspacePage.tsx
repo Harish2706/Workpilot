@@ -60,7 +60,6 @@ export function WorkspacePage({
   initialPromptKey,
   pendingUploadFiles,
   onPendingUploadConsumed,
-  onNavigate,
   onOpenToolkit,
 }: WorkspacePageProps) {
   const [files, setFiles] = useState<UploadedFileDto[]>([]);
@@ -695,60 +694,152 @@ export function WorkspacePage({
                 </span>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {[
                   {
-                    id: 'studio' as PaletteTab,
-                    title: 'Studio',
-                    desc: 'Drag PDF pages to reorder, zoom, crop images, extract crisp signatures, or edit Word & PDF text.',
+                    href: '/passport-photo-resizer',
+                    cat: 'Images',
+                    title: 'Passport Photo Resizer',
+                    desc: 'Exact 200×230 px under 50KB with locked aspect ratio — runs inside your browser.',
+                    preview: (
+                      <div className="flex items-center gap-3">
+                        <div className="grid h-16 w-14 place-items-center rounded-md border border-[var(--wp-border-strong)] bg-[var(--wp-surface)] text-[10px] font-medium text-[var(--wp-text-muted)]">
+                          200×230
+                        </div>
+                        <div className="space-y-1.5 text-left">
+                          <span className="wp-badge-emerald font-mono-wp inline-block px-2 py-0.5 text-[10px] font-medium">
+                            PASS · 42 KB
+                          </span>
+                          <div className="h-1.5 w-16 rounded-full bg-[var(--wp-border-strong)]" />
+                          <div className="h-1.5 w-10 rounded-full bg-[var(--wp-border)]" />
+                        </div>
+                      </div>
+                    ),
                   },
                   {
-                    id: 'toolkit' as PaletteTab,
-                    title: 'Tools',
-                    desc: 'Direct access to 70+ everyday tools—PDF, images, Excel/CSV, ZIP, QR, OCR, GIF maker, and more.',
+                    href: '/compress-pdf-to-200kb',
+                    cat: 'PDF',
+                    title: 'Compress PDF',
+                    desc: 'Shrink PDFs cleanly under 200KB, 500KB, or 1MB for strict portal limits.',
+                    preview: (
+                      <div className="flex items-center gap-3">
+                        <div className="grid h-16 w-12 place-items-center rounded border border-[var(--wp-border-strong)] bg-[var(--wp-surface)] font-mono-wp text-[9px] text-[var(--wp-text-muted)]">
+                          4.2 MB
+                        </div>
+                        <span className="font-mono-wp text-xs text-[var(--wp-accent-text)]">→</span>
+                        <div className="grid h-12 w-10 place-items-center rounded border border-[var(--wp-accent-border)] bg-[var(--wp-accent-soft)] font-mono-wp text-[9px] font-semibold text-[var(--wp-accent-text)]">
+                          190 KB
+                        </div>
+                      </div>
+                    ),
                   },
                   {
-                    id: 'forms' as PaletteTab,
-                    title: 'Form Agent',
-                    desc: 'Paste your resume or upload a doc to auto-match answers, copy in 1 click, or build prefilled Google Form links.',
-                  },
-                  {
-                    id: 'drop' as PaletteTab,
-                    title: 'Quick Drop',
-                    desc: 'Share text or small files (≤ 5 MB) using a short code with optional AES-256 password and burn-after-read.',
-                  },
-                  {
-                    id: 'history' as PaletteTab,
-                    title: 'History',
-                    desc: 'Re-download both your original (before) and finished (after) files—saved directly in your browser.',
-                  },
-                  {
-                    id: 'workspace' as PaletteTab,
-                    title: 'Workspace',
-                    desc: 'Drop mixed files above and describe the outcome in plain English—multi-step jobs run in one go.',
-                  },
-                ].map((section) => (
-                  <button
-                    key={section.id}
-                    type="button"
-                    onClick={() => {
-                      if (onNavigate) onNavigate(section.id);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="wp-card-sm flex h-full flex-col justify-between p-4 text-left transition hover:-translate-y-0.5 hover:bg-[#fffdf5]"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold">{section.title}</span>
-                        <span aria-hidden="true" className="font-mono-wp text-xs text-neutral-500">
-                          →
+                    href: '/print-shop-drop',
+                    cat: 'Quick Drop',
+                    title: 'Print-Shop Drop',
+                    desc: 'Send files with a 6-digit code & QR — burns automatically after 1 download / 15 min.',
+                    preview: (
+                      <div className="flex items-center gap-3 rounded-lg border border-[var(--wp-border-strong)] bg-[var(--wp-surface)] px-3.5 py-2.5">
+                        <div className="grid grid-cols-3 gap-0.5">
+                          <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--wp-text)]" />
+                          <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--wp-border)]" />
+                          <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--wp-text)]" />
+                          <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--wp-border)]" />
+                          <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--wp-accent)]" />
+                          <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--wp-border)]" />
+                          <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--wp-text)]" />
+                          <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--wp-text)]" />
+                          <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--wp-text)]" />
+                        </div>
+                        <span className="font-mono-wp text-sm font-bold tracking-[0.18em] text-[var(--wp-text)]">
+                          482 910
                         </span>
                       </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
-                        {section.desc}
-                      </p>
+                    ),
+                  },
+                  {
+                    href: '/sign-pdf',
+                    cat: 'Studio',
+                    title: 'Sign PDF',
+                    desc: 'Draw with mouse or touch, extract clean ink from paper, and place on any page.',
+                    preview: (
+                      <div className="flex h-16 w-40 items-center justify-center rounded-lg border border-[var(--wp-border-strong)] bg-[var(--wp-surface)] px-4">
+                        <svg viewBox="0 0 120 32" className="h-7 w-full" fill="none" aria-hidden="true">
+                          <path
+                            d="M6 24 C 16 4, 24 28, 34 12 C 42 2, 46 24, 58 14 C 66 8, 72 20, 82 14 C 94 7, 102 18, 114 10"
+                            stroke="currentColor"
+                            strokeWidth="2.4"
+                            strokeLinecap="round"
+                            className="text-[var(--wp-accent-text)]"
+                          />
+                        </svg>
+                      </div>
+                    ),
+                  },
+                  {
+                    href: '/google-form-autofill',
+                    cat: 'Forms',
+                    title: 'Form Agent',
+                    desc: 'Match your resume to public Google Forms, review answers, and copy in one click.',
+                    preview: (
+                      <div className="w-44 space-y-1.5 rounded-lg border border-[var(--wp-border-strong)] bg-[var(--wp-surface)] p-2.5 text-left">
+                        <div className="flex items-center justify-between text-[9px]">
+                          <span className="font-mono-wp text-[var(--wp-text-muted)]">Email</span>
+                          <span className="wp-badge-emerald px-1.5 py-0 text-[8px] font-medium">Exact</span>
+                        </div>
+                        <div className="rounded border border-[var(--wp-accent-border)] bg-[var(--wp-accent-soft)] px-2 py-1 font-mono-wp text-[9px] text-[var(--wp-text)]">
+                          alex@college.edu
+                        </div>
+                      </div>
+                    ),
+                  },
+                  {
+                    href: '/merge-excel-and-pdf',
+                    cat: 'Workspace',
+                    title: 'Convert & Merge',
+                    desc: 'Mix Excel, Word, images, and PDFs — auto-converted and merged in your exact order.',
+                    preview: (
+                      <div className="flex items-center gap-2 font-mono-wp text-[9px] font-semibold">
+                        <span className="rounded border border-[var(--wp-border-strong)] bg-[var(--wp-surface)] px-2 py-1 text-[var(--wp-text-muted)]">
+                          XLSX
+                        </span>
+                        <span className="text-[var(--wp-text-subtle)]">+</span>
+                        <span className="rounded border border-[var(--wp-border-strong)] bg-[var(--wp-surface)] px-2 py-1 text-[var(--wp-text-muted)]">
+                          DOCX
+                        </span>
+                        <span className="text-[var(--wp-accent-text)]">→</span>
+                        <span className="rounded border border-[var(--wp-accent-border)] bg-[var(--wp-accent-soft)] px-2 py-1 text-[var(--wp-accent-text)]">
+                          PDF
+                        </span>
+                      </div>
+                    ),
+                  },
+                ].map((card) => (
+                  <a
+                    key={card.href}
+                    href={card.href}
+                    className="wp-card group flex h-full flex-col overflow-hidden text-left transition hover:-translate-y-0.5 hover:border-[var(--wp-border-strong)]"
+                  >
+                    <div className="wp-preview-stage flex h-32 items-center justify-center p-4">
+                      {card.preview}
                     </div>
-                  </button>
+                    <div className="flex flex-1 flex-col justify-between p-4">
+                      <div>
+                        <span className="font-mono-wp text-[10px] font-medium uppercase tracking-wider text-[var(--wp-accent-text)]">
+                          {card.cat}
+                        </span>
+                        <h3 className="mt-1 text-sm font-semibold text-[var(--wp-text)]">
+                          {card.title}
+                        </h3>
+                        <p className="mt-1 text-xs leading-relaxed text-[var(--wp-text-muted)]">
+                          {card.desc}
+                        </p>
+                      </div>
+                      <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[var(--wp-text-muted)] transition group-hover:text-[var(--wp-text)]">
+                        Open <span aria-hidden="true">→</span>
+                      </span>
+                    </div>
+                  </a>
                 ))}
               </div>
             </section>

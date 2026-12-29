@@ -43,6 +43,54 @@ const TABS: { id: PaletteTab; label: string; shortLabel: string; icon: string }[
 
 const MOBILE_TABS = TABS.filter((t) => t.id !== 'history');
 
+interface SidebarCategory {
+  id: string;
+  label: string;
+  icon: string;
+  tone: string;
+  count: number;
+  links: { label: string; href: string }[];
+}
+
+const SIDEBAR_CATEGORIES: SidebarCategory[] = [
+  {
+    id: 'pdf',
+    label: 'PDF',
+    icon: '📄',
+    tone: 'bg-[#E5253A]/15 text-[#FF4D60]',
+    count: 4,
+    links: [
+      { label: 'Compress < 200KB', href: '/compress-pdf-to-200kb' },
+      { label: 'Compress < 500KB', href: '/compress-pdf-to-500kb' },
+      { label: 'Sign PDF', href: '/sign-pdf' },
+      { label: 'Merge Excel & PDF', href: '/merge-excel-and-pdf' },
+    ],
+  },
+  {
+    id: 'images',
+    label: 'Images',
+    icon: '🖼',
+    tone: 'bg-[#10B981]/15 text-[#34D399]',
+    count: 3,
+    links: [
+      { label: 'Passport Photo', href: '/passport-photo-resizer' },
+      { label: 'Signature Resizer', href: '/signature-resizer' },
+      { label: 'Scan to PDF', href: '/scan-to-pdf' },
+    ],
+  },
+  {
+    id: 'share',
+    label: 'Forms & Drop',
+    icon: '⚡',
+    tone: 'bg-[#F59E0B]/15 text-[#FBBF24]',
+    count: 2,
+    links: [
+      { label: 'Form Autofill', href: '/google-form-autofill' },
+      { label: 'Print-Shop Drop', href: '/print-shop-drop' },
+    ],
+  },
+];
+
 type ThemeMode = 'light' | 'dark';
 
 const GOOGLE_FORM_URL_RE = /https?:\/\/docs\.google\.com\/forms\/[^\s]+/i;
@@ -117,6 +165,8 @@ export default function App() {
   const [apiState, setApiState] = useState<ApiHealthState>('warming');
   const [theme, setTheme] = useState<ThemeMode>('dark');
   const [scrolled, setScrolled] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [openCat, setOpenCat] = useState<string | null>('pdf');
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -278,29 +328,70 @@ export default function App() {
     );
   }
 
+  const activeTabMeta = TABS.find((t) => t.id === tab) ?? TABS[0];
+  const isLocalFirstTab = tab === 'studio' || tab === 'forms';
+
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-hidden">
-      <header
-        className={`wp-header safe-top sticky top-0 z-40 ${
-          scrolled ? 'wp-header-scrolled' : ''
+    <div className="flex min-h-dvh overflow-x-hidden bg-[var(--wp-canvas)]">
+      {/* Desktop App-Shell Sidebar (collapsible, inspired by pro studio tools) */}
+      <aside
+        aria-label="Workspace sidebar"
+        className={`wp-sidebar sticky top-0 hidden h-dvh shrink-0 flex-col md:flex ${
+          sidebarCollapsed ? 'w-[68px]' : 'w-[244px]'
         }`}
       >
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
+        {/* Brand + collapse toggle */}
+        <div className="flex h-14 items-center justify-between gap-2 border-b border-[var(--wp-border)] px-3.5">
           <button
             type="button"
             onClick={() => setTab('workspace')}
-            className="flex shrink-0 items-center gap-2.5 text-left transition-transform duration-100 active:scale-[0.98]"
+            className="flex min-w-0 items-center gap-2.5 text-left transition-transform duration-100 active:scale-[0.98]"
           >
             <span
               aria-hidden="true"
-              className="wp-brand-mark font-mono-wp grid h-7 w-7 place-items-center text-[11px] font-bold"
+              className="font-mono-wp grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[var(--wp-accent)] text-[11px] font-bold text-white"
             >
               WP
             </span>
-            <span className="text-[15px] font-semibold tracking-tight sm:text-base">WorkPilot</span>
+            {!sidebarCollapsed && (
+              <span className="truncate text-[15px] font-semibold tracking-tight text-[var(--wp-text)]">
+                WorkPilot
+              </span>
+            )}
           </button>
 
-          <nav className="hidden items-center gap-0.5 md:flex" aria-label="Main navigation">
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed((c) => !c)}
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[var(--wp-border)] text-xs text-[var(--wp-text-muted)] transition hover:bg-[var(--wp-surface-hover)] hover:text-[var(--wp-text)]"
+          >
+            {sidebarCollapsed ? '»' : '«'}
+          </button>
+        </div>
+
+        {/* Search trigger */}
+        <div className="p-3 pb-2">
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Search tools and commands"
+            className={`flex w-full items-center rounded-xl border border-[var(--wp-border)] bg-[var(--wp-surface)] text-xs text-[var(--wp-text-muted)] transition hover:border-[var(--wp-border-strong)] hover:text-[var(--wp-text)] ${
+              sidebarCollapsed ? 'h-10 justify-center px-0' : 'justify-between gap-2 px-3 py-2.5'
+            }`}
+          >
+            <span className="flex items-center gap-2 truncate">
+              <span aria-hidden="true" className="text-sm leading-none">⌕</span>
+              {!sidebarCollapsed && <span>Search everything</span>}
+            </span>
+            {!sidebarCollapsed && <kbd className="wp-kbd">⌘K</kbd>}
+          </button>
+        </div>
+
+        {/* Scrollable navigation rail */}
+        <div className="flex-1 overflow-y-auto px-2.5 py-1.5">
+          <nav className="space-y-0.5" aria-label="Main navigation">
             {TABS.map((item) => {
               const active = tab === item.id;
               return (
@@ -311,47 +402,214 @@ export default function App() {
                     setTab(item.id);
                     if (item.id !== 'drop') setDropCode('');
                   }}
+                  title={sidebarCollapsed ? item.label : undefined}
                   aria-current={active ? 'page' : undefined}
-                  className={`rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
+                  className={`flex w-full items-center gap-2.5 rounded-lg text-[13px] font-medium transition-colors duration-150 ${
+                    sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-2.5 py-2'
+                  } ${
                     active
-                      ? 'bg-[var(--wp-accent-soft)] text-[var(--wp-accent)]'
+                      ? 'bg-[var(--wp-sidebar-active)] text-[var(--wp-text)]'
                       : 'text-[var(--wp-text-muted)] hover:bg-[var(--wp-surface-hover)] hover:text-[var(--wp-text)]'
                   }`}
                 >
-                  {item.label}
+                  <span
+                    aria-hidden="true"
+                    className={`w-5 shrink-0 text-center text-sm leading-none ${
+                      active ? 'text-[var(--wp-accent-text)]' : ''
+                    }`}
+                  >
+                    {item.icon}
+                  </span>
+                  {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
                 </button>
               );
             })}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2">
+          {/* Expandable category quick-jump list */}
+          {!sidebarCollapsed && (
+            <div className="mt-5 border-t border-[var(--wp-border)] pt-4">
+              <p className="font-mono-wp mb-2 px-2.5 text-[10px] font-medium uppercase tracking-wider text-[var(--wp-text-subtle)]">
+                Quick Tools
+              </p>
+              <div className="space-y-1">
+                {SIDEBAR_CATEGORIES.map((cat) => {
+                  const isOpen = openCat === cat.id;
+                  return (
+                    <div key={cat.id}>
+                      <button
+                        type="button"
+                        onClick={() => setOpenCat((prev) => (prev === cat.id ? null : cat.id))}
+                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] font-medium transition ${
+                          isOpen
+                            ? 'bg-[var(--wp-sidebar-active)] text-[var(--wp-text)]'
+                            : 'text-[var(--wp-text-muted)] hover:bg-[var(--wp-surface-hover)] hover:text-[var(--wp-text)]'
+                        }`}
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span aria-hidden="true" className={`wp-cat-icon ${cat.tone}`}>
+                            {cat.icon}
+                          </span>
+                          <span className="truncate">{cat.label}</span>
+                        </span>
+                        <span className="font-mono-wp flex shrink-0 items-center gap-1.5 text-[10px] text-[var(--wp-text-subtle)]">
+                          <span>{cat.count}</span>
+                          <span>{isOpen ? '▾' : '›'}</span>
+                        </span>
+                      </button>
+                      {isOpen && (
+                        <ul className="ml-8 mt-1 space-y-0.5 border-l border-[var(--wp-border)] pl-3">
+                          {cat.links.map((link) => (
+                            <li key={link.href}>
+                              <a
+                                href={link.href}
+                                className="block rounded-md px-2 py-1 text-xs text-[var(--wp-text-muted)] transition hover:bg-[var(--wp-surface-hover)] hover:text-[var(--wp-text)]"
+                              >
+                                {link.label}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Bottom sidebar utilities */}
+        <div className="space-y-2 border-t border-[var(--wp-border)] p-3">
+          {!sidebarCollapsed ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setFeedbackOpen(true)}
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--wp-border-strong)] bg-[var(--wp-surface)] px-3 py-2 text-xs font-medium text-[var(--wp-text)] transition hover:border-[var(--wp-accent)] hover:text-[var(--wp-accent-text)]"
+              >
+                <span aria-hidden="true">💬</span>
+                <span>Send Feedback</span>
+              </button>
+              <div className="flex items-center justify-between px-1 pt-0.5 text-[11px] text-[var(--wp-text-muted)]">
+                <button
+                  type="button"
+                  onClick={() => setPrivacyOpen(true)}
+                  className="transition hover:text-[var(--wp-text)]"
+                >
+                  Privacy
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  className="inline-flex items-center gap-1 transition hover:text-[var(--wp-text)]"
+                >
+                  <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
+                  <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+                </button>
+              </div>
+              <div className="font-mono-wp flex items-center gap-1.5 px-1 text-[10px] text-[var(--wp-text-subtle)]">
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    apiState === 'ready'
+                      ? 'bg-[#10B981]'
+                      : apiState === 'warming'
+                        ? 'animate-pulse bg-[#F59E0B]'
+                        : 'bg-[#71717A]'
+                  }`}
+                />
+                <span>
+                  {apiState === 'ready'
+                    ? 'Engine ready'
+                    : apiState === 'warming'
+                      ? 'Waking engine…'
+                      : 'Browser-only mode'}
+                </span>
+              </div>
+            </>
+          ) : (
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--wp-border)] bg-[var(--wp-surface)] text-xs font-medium text-[var(--wp-text)] transition active:scale-[0.98] hover:bg-[var(--wp-surface-hover)] md:min-h-[34px] md:min-w-[34px] md:gap-1.5 md:px-2.5"
+              className="mx-auto flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--wp-border)] text-sm text-[var(--wp-text-muted)] hover:bg-[var(--wp-surface-hover)] hover:text-[var(--wp-text)]"
             >
-              <span aria-hidden="true" className="text-sm leading-none">{theme === 'dark' ? '☀' : '☾'}</span>
-              <span className="hidden md:inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+              {theme === 'dark' ? '☀' : '☾'}
             </button>
-
-            <button
-              type="button"
-              onClick={() => setPaletteOpen(true)}
-              aria-label="Search tools and commands"
-              className="hidden min-h-[34px] items-center gap-2 rounded-lg border border-[var(--wp-border)] bg-[var(--wp-surface)] px-2.5 text-xs font-medium text-[var(--wp-text-muted)] transition active:scale-[0.98] hover:bg-[var(--wp-surface-hover)] hover:text-[var(--wp-text)] sm:inline-flex"
-            >
-              <span>Search</span>
-              <kbd className="font-mono-wp rounded border border-[var(--wp-border)] bg-[var(--wp-canvas)] px-1 py-0.5 text-[10px]">
-                ⌘K
-              </kbd>
-            </button>
-          </div>
+          )}
         </div>
-      </header>
+      </aside>
 
-      <main className="flex-1">
+      {/* Right Main Column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header
+          className={`wp-header safe-top sticky top-0 z-30 ${
+            scrolled ? 'wp-header-scrolled' : ''
+          }`}
+        >
+          <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6">
+            {/* Mobile brand mark / Desktop breadcrumb */}
+            <div className="flex min-w-0 items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setTab('workspace')}
+                className="flex shrink-0 items-center gap-2 text-left md:hidden"
+              >
+                <span
+                  aria-hidden="true"
+                  className="font-mono-wp grid h-7 w-7 place-items-center rounded-lg bg-[var(--wp-accent)] text-[11px] font-bold text-white"
+                >
+                  WP
+                </span>
+                <span className="text-[15px] font-semibold tracking-tight">WorkPilot</span>
+              </button>
+
+              <div className="hidden items-center gap-2 text-xs md:flex">
+                <button
+                  type="button"
+                  onClick={() => setTab('workspace')}
+                  className="text-[var(--wp-text-muted)] transition hover:text-[var(--wp-text)]"
+                >
+                  WorkPilot
+                </button>
+                <span className="text-[var(--wp-text-subtle)]">/</span>
+                <span className="font-medium text-[var(--wp-text)]">{activeTabMeta.label}</span>
+              </div>
+            </div>
+
+            {/* Right contextual status & quick controls */}
+            <div className="flex shrink-0 items-center gap-2">
+              <span
+                className="wp-badge-emerald hidden items-center gap-1.5 px-2.5 py-1 font-mono-wp text-[11px] font-medium sm:inline-flex"
+                title="Privacy status"
+              >
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                {isLocalFirstTab ? 'Local-first' : 'Zero-login'}
+              </span>
+
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-[var(--wp-border)] bg-[var(--wp-surface)] text-sm text-[var(--wp-text)] transition active:scale-[0.98] hover:bg-[var(--wp-surface-hover)] md:hidden"
+              >
+                <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPaletteOpen(true)}
+                aria-label="Search tools"
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-[var(--wp-border)] bg-[var(--wp-surface)] text-sm text-[var(--wp-text-muted)] transition active:scale-[0.98] hover:bg-[var(--wp-surface-hover)] md:hidden"
+              >
+                <span aria-hidden="true">⌕</span>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1">
         <Suspense
           fallback={
             <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-6">
@@ -522,16 +780,8 @@ export default function App() {
         })}
       </nav>
 
-      {/* Subtle desktop floating Suggestions pill */}
-      <button
-        type="button"
-        onClick={() => setFeedbackOpen(true)}
-        aria-label="Send suggestions or comments"
-        className="wp-fab-feedback fixed bottom-5 right-5 z-30 hidden items-center gap-2 px-3.5 py-2 text-xs font-medium transition active:scale-[0.98] md:inline-flex"
-      >
-        <span aria-hidden="true">💬</span>
-        <span>Feedback</span>
-      </button>
+      {/* Subtle desktop floating Feedback pill removed since it lives cleanly inside the sidebar */}
+      </div>
 
       {/* Smart Paste Image Quick Action Bar (Apple-style floating glass) */}
       {pastedImage && (

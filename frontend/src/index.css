@@ -8,16 +8,18 @@
 
 :root,
 html[data-theme="dark"] {
-  /* Dark Mode (Default — crisp X-grade black, white, signature red) */
-  --wp-canvas: #000000;
-  --wp-surface: #0E0E10;
-  --wp-surface-hover: #18181B;
-  --wp-surface-sunken: #121215;
-  --wp-border: #262629;
-  --wp-border-strong: #3A3A3F;
-  --wp-text: #FFFFFF;
-  --wp-text-muted: #9B9DA3;
-  --wp-text-subtle: #6D7077;
+  /* Dark Mode (Default — crisp X-grade black, velvet sidebar, signature red) */
+  --wp-canvas: #050506;
+  --wp-sidebar: #0D0D10;
+  --wp-sidebar-active: #1A1A1F;
+  --wp-surface: #111114;
+  --wp-surface-hover: #1A1A1F;
+  --wp-surface-sunken: #0B0B0E;
+  --wp-border: #232328;
+  --wp-border-strong: #34343B;
+  --wp-text: #F5F5F7;
+  --wp-text-muted: #989AA1;
+  --wp-text-subtle: #686A72;
 
   /* Single Signature Brand Accent — Crisp Red */
   --wp-accent: #E5253A;
@@ -65,15 +67,17 @@ html[data-theme="dark"] {
 
 html[data-theme="light"] {
   /* Light Mode — Warm Editorial Stone (easy on the eyes, NOT blinding all-white) */
-  --wp-canvas: #F3F2EF;
+  --wp-canvas: #F3F2EE;
+  --wp-sidebar: #ECEAE3;
+  --wp-sidebar-active: #DFDDD5;
   --wp-surface: #FFFFFF;
-  --wp-surface-hover: #EAE8E3;
-  --wp-surface-sunken: #ECEAE5;
-  --wp-border: #DCD9D2;
-  --wp-border-strong: #C4C0B7;
-  --wp-text: #111111;
-  --wp-text-muted: #5F5E5B;
-  --wp-text-subtle: #8C8A84;
+  --wp-surface-hover: #F5F4F0;
+  --wp-surface-sunken: #EAE8E1;
+  --wp-border: #DCD9D0;
+  --wp-border-strong: #C5C1B7;
+  --wp-text: #141413;
+  --wp-text-muted: #5C5B57;
+  --wp-text-subtle: #8C8A83;
 
   --wp-accent: #DC2626;
   --wp-accent-hover: #B91C1C;
@@ -357,6 +361,77 @@ a:focus-visible {
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-bottom-color: var(--wp-glass-border);
+}
+
+/* Desktop Sidebar Shell */
+.wp-sidebar {
+  background: var(--wp-sidebar);
+  border-right: 1px solid var(--wp-border);
+  transition: width 200ms var(--wp-ease);
+}
+
+.wp-kbd {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 0.25rem 0.375rem;
+  border-radius: 5px;
+  border: 1px solid var(--wp-border-strong);
+  background: var(--wp-surface);
+  color: var(--wp-text-muted);
+}
+
+/* Subtle tactile featured card preview stage (diagonal hairline, NO dots) */
+.wp-preview-stage {
+  background-color: var(--wp-surface-sunken);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 10px,
+    rgba(128, 128, 128, 0.045) 10px,
+    rgba(128, 128, 128, 0.045) 11px
+  );
+  border-bottom: 1px solid var(--wp-border);
+}
+
+/* Tactile centered drop card (Studio empty state) */
+.wp-drop-hero {
+  background: var(--wp-surface);
+  border: 1px solid var(--wp-border);
+  border-radius: 20px;
+  box-shadow: var(--wp-card-shadow);
+  transition: border-color 180ms var(--wp-ease), background-color 180ms var(--wp-ease), transform 180ms var(--wp-ease);
+}
+.wp-drop-hero:hover {
+  border-color: var(--wp-border-strong);
+}
+.wp-drop-hero-active {
+  border-color: var(--wp-accent);
+  background: var(--wp-accent-soft);
+}
+.wp-drop-icon {
+  transform: rotate(-4deg);
+  transition: transform 220ms var(--wp-ease);
+  border: 1px solid var(--wp-border);
+  background: var(--wp-surface-sunken);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+}
+.wp-drop-hero:hover .wp-drop-icon {
+  transform: rotate(0deg) scale(1.04);
+}
+
+/* Crisp subtle category icon square inside sidebar */
+.wp-cat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  font-size: 12px;
+  line-height: 1;
 }
 
 .wp-mobile-nav {
