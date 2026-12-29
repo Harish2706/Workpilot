@@ -349,7 +349,7 @@ export default function App() {
           >
             <span
               aria-hidden="true"
-              className="font-mono-wp grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[var(--wp-accent)] text-[11px] font-bold text-white"
+              className="wp-brand-mark-box font-mono-wp grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[var(--wp-accent)] text-[11px] font-bold text-[var(--wp-accent-fg)]"
             >
               WP
             </span>
@@ -558,7 +558,7 @@ export default function App() {
               >
                 <span
                   aria-hidden="true"
-                  className="font-mono-wp grid h-7 w-7 place-items-center rounded-lg bg-[var(--wp-accent)] text-[11px] font-bold text-white"
+                  className="wp-brand-mark-box font-mono-wp grid h-7 w-7 place-items-center rounded-lg bg-[var(--wp-accent)] text-[11px] font-bold text-[var(--wp-accent-fg)]"
                 >
                   WP
                 </span>
@@ -578,7 +578,7 @@ export default function App() {
               </div>
             </div>
 
-            {/* Right contextual status & quick controls */}
+            {/* Right contextual status & quick controls (Theme toggle placed right next to Zero-login) */}
             <div className="flex shrink-0 items-center gap-2">
               <span
                 className="wp-badge-emerald hidden items-center gap-1.5 px-2.5 py-1 font-mono-wp text-[11px] font-medium sm:inline-flex"
@@ -592,16 +592,18 @@ export default function App() {
                 type="button"
                 onClick={toggleTheme}
                 aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-[var(--wp-border)] bg-[var(--wp-surface)] text-sm text-[var(--wp-text)] transition active:scale-[0.98] hover:bg-[var(--wp-surface-hover)] md:hidden"
+                title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+                className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center gap-1.5 rounded-lg border border-[var(--wp-border)] bg-[var(--wp-surface)] px-2 text-xs font-medium text-[var(--wp-text)] transition active:scale-[0.98] hover:bg-[var(--wp-surface-hover)] sm:min-h-[32px] sm:px-2.5"
               >
-                <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
+                <span aria-hidden="true" className="text-sm leading-none">{theme === 'dark' ? '☀' : '☾'}</span>
+                <span className="hidden sm:inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setPaletteOpen(true)}
                 aria-label="Search tools"
-                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-[var(--wp-border)] bg-[var(--wp-surface)] text-sm text-[var(--wp-text-muted)] transition active:scale-[0.98] hover:bg-[var(--wp-surface-hover)] md:hidden"
+                className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-[var(--wp-border)] bg-[var(--wp-surface)] text-sm text-[var(--wp-text-muted)] transition active:scale-[0.98] hover:bg-[var(--wp-surface-hover)] md:hidden"
               >
                 <span aria-hidden="true">⌕</span>
               </button>

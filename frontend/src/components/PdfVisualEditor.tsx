@@ -540,7 +540,7 @@ export function PdfVisualEditor({ initialFile, onClose }: PdfVisualEditorProps) 
               <button
                 type="button"
                 onClick={() => setPreviewIdx(null)}
-                className="min-h-[38px] rounded-full bg-[var(--wp-accent)] px-3.5 text-xs font-medium text-white transition active:scale-[0.96] hover:bg-[var(--wp-accent-hover)]"
+                className="min-h-[38px] rounded-full bg-[var(--wp-accent)] px-3.5 text-xs font-medium text-[var(--wp-accent-fg)] transition active:scale-[0.96] hover:bg-[var(--wp-accent-hover)]"
               >
                 Done
               </button>
