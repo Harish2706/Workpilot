@@ -1,10 +1,22 @@
-# WorkPilot (evolved from LabSlot V1)
+# WorkPilot
+
+**Live app:** [https://workpilotwp.in](https://workpilotwp.in) — Free, zero-login PDF, photo resizer, form autofill, and Quick Drop tools.
 
 **One workspace. Any file. Any task.**
 
 WorkPilot is an open-source, zero-login AI workflow and file processing platform built on **Java 21**, **Spring Boot 3**, **PostgreSQL (Neon)**, **Flyway**, and **React + TypeScript + Vite + Tailwind CSS**.
 
-> Legacy LabSlot booking/facility Java code and tests have been removed. Historical migrations (`V1__init.sql`, `V2__update_systems_lab_capacity.sql`) remain strictly for Flyway checksum history compatibility on existing Neon databases, and `V4__drop_legacy_labslot_tables.sql` drops the unused `bookings` and `facilities` tables.
+### Direct Free Tools on [workpilotwp.in](https://workpilotwp.in)
+- [Passport Photo Resizer (200×230 px, Under 50KB)](https://workpilotwp.in/passport-photo-resizer)
+- [Signature Resizer & White Background Cleaner (Under 20KB)](https://workpilotwp.in/signature-resizer)
+- [Compress PDF to Under 200KB](https://workpilotwp.in/compress-pdf-to-200kb) · [500KB](https://workpilotwp.in/compress-pdf-to-500kb) · [1MB](https://workpilotwp.in/compress-pdf-to-1mb)
+- [Scan to Clean PDF (Camera & B&W Cleanup)](https://workpilotwp.in/scan-to-pdf)
+- [Instant Print-Shop File Drop (6-Digit Code & QR)](https://workpilotwp.in/print-shop-drop)
+- [Sign PDF Online Free](https://workpilotwp.in/sign-pdf)
+- [Google Form Autofill from Resume](https://workpilotwp.in/google-form-autofill)
+- [Convert & Merge Excel, Word, Images & PDF](https://workpilotwp.in/merge-excel-and-pdf)
+
+> Historical migrations (`V1__init.sql`, `V2__update_systems_lab_capacity.sql`) remain strictly for Flyway checksum history compatibility on existing Neon databases, and `V4__drop_legacy_labslot_tables.sql` drops legacy tables.
 
 ## Capabilities (All Real & Tested)
 
@@ -63,7 +75,7 @@ curl.exe -i -H "X-Workspace-Id: $ws" http://localhost:8080/api/workflows/1/statu
 ## Deployment (Neon + Render + Vercel + GitHub Actions)
 
 - **Neon Postgres**: Flyway automatically applies `V3__workpilot_schema.sql` on first boot with `ddl-auto: validate`. Never commit `.env`, `.env.local`, or `.neon`.
-- **Render (Docker Web Service, Free)**: Uses root `Dockerfile`. Auto-Deploy is **OFF**; GitHub Actions (`.github/workflows/ci-cd.yml`) runs `backend-ci` + `frontend-ci` and triggers `RENDER_DEPLOY_HOOK_URL` on push to `main`. Required env vars: `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `APP_CORS_ALLOWED_ORIGINS=https://labslot-nine.vercel.app`.
+- **Render (Docker Web Service, Free)**: Uses root `Dockerfile`. Auto-Deploy is **OFF**; GitHub Actions (`.github/workflows/ci-cd.yml`) runs `backend-ci` + `frontend-ci` and triggers `RENDER_DEPLOY_HOOK_URL` on push to `main`. Required env vars: `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `APP_CORS_ALLOWED_ORIGINS=https://workpilotwp.in`.
 - **Vercel**: Root directory `frontend`, output `dist`, env var `VITE_API_BASE_URL=https://labslot-h9x1.onrender.com`.
 - Note: On Render's free tier, local disk (`/tmp/workpilot`) is ephemeral and sleeps after inactivity. The frontend uses a 75s timeout and wake-up banner, and `StorageService` is ready to swap to Cloudflare R2 / S3 when persistent storage is needed.
 

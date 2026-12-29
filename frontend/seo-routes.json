@@ -4,89 +4,289 @@
     "tab": "studio",
     "studioMode": "resizer",
     "resizerPreset": "passport",
+    "heading": "Passport Photo Resizer (200×230 px, Under 50KB)",
     "title": "Passport Photo Resizer (200×230, Under 50KB) — WorkPilot",
     "description": "Resize and compress passport photos to exact 200×230 px and under 50KB without stretching. Runs 100% locally in your browser with zero login or watermarks.",
     "priority": "0.9",
-    "changefreq": "weekly"
+    "changefreq": "weekly",
+    "howTo": [
+      "Upload or paste (Ctrl+V) your portrait photo.",
+      "Frame your face cleanly using zoom and pan — aspect ratio is locked so it never stretches.",
+      "Download your verified JPEG (200×230 px, ≤ 50KB) or send it via Quick Drop."
+    ],
+    "faqs": [
+      {
+        "q": "Is my passport photo uploaded to a server?",
+        "a": "No. Resizing and compression run 100% inside your browser using HTML5 Canvas. Nothing is uploaded unless you explicitly click Send via Quick Drop."
+      },
+      {
+        "q": "Does it support custom exam portal dimensions and KB limits?",
+        "a": "Yes. Switch to the Custom preset to enter any pixel width, height, and maximum KB target (for example 213×213 px under 50KB or 350×350 px under 100KB)."
+      },
+      {
+        "q": "How does it guarantee the file stays under 50KB?",
+        "a": "WorkPilot runs binary-search JPEG quality compression automatically and shows a live PASS badge with exact dimensions and byte size before download."
+      }
+    ]
   },
   {
     "path": "/signature-resizer",
     "tab": "studio",
     "studioMode": "resizer",
     "resizerPreset": "signature",
+    "heading": "Signature Resizer & White Background Cleaner (Under 20KB)",
     "title": "Signature Resizer & White Background Cleaner (Under 20KB) — WorkPilot",
     "description": "Clean paper background, darken ink, and resize your signature to 140×60 px under 20KB for exam and job portals. Private, instant, browser-only.",
     "priority": "0.9",
-    "changefreq": "weekly"
+    "changefreq": "weekly",
+    "howTo": [
+      "Upload a photo of your signature on white paper (or paste a screenshot).",
+      "Adjust the paper threshold slider to erase shadows and turn strokes crisp dark ink.",
+      "Download the clean 140×60 px JPEG verified under 20KB."
+    ],
+    "faqs": [
+      {
+        "q": "Can I remove grey shadows and ruled lines from my signature photo?",
+        "a": "Yes. White background cleanup is enabled by default on Signature presets and darkens ink strokes so your signature looks clean and dense."
+      },
+      {
+        "q": "Is my signature kept private?",
+        "a": "Yes. All processing happens locally inside your browser — zero uploads and zero storage on our servers."
+      },
+      {
+        "q": "What if my portal requires a wider signature like 300×100 px?",
+        "a": "Pick the Wide Signature preset (300×100 px, ≤ 30KB) or type any exact dimensions and KB limit in Custom mode."
+      }
+    ]
   },
   {
     "path": "/compress-pdf-to-200kb",
     "tab": "workspace",
     "initialPrompt": "Compress PDF under 200 KB",
+    "heading": "Compress PDF to Under 200KB",
     "title": "Compress PDF to 200KB Online Free — WorkPilot",
     "description": "Shrink any PDF to under 200KB for strict exam, scholarship, and government portal upload limits. Free, zero login, no watermark.",
     "priority": "0.9",
-    "changefreq": "weekly"
+    "changefreq": "weekly",
+    "howTo": [
+      "Drop your PDF into the workspace box above.",
+      "Keep the pre-filled prompt 'Compress PDF under 200 KB' and click Plan.",
+      "Review the step, run it, and download your compressed PDF with zero watermark."
+    ],
+    "faqs": [
+      {
+        "q": "Will WorkPilot add a watermark or require an account?",
+        "a": "Never. WorkPilot is 100% free, zero-login, and watermark-free."
+      },
+      {
+        "q": "How long are uploaded PDFs kept?",
+        "a": "Files are isolated to your browser workspace and auto-expire automatically after processing on ephemeral storage."
+      },
+      {
+        "q": "Can I target a different limit like 500KB or 1MB?",
+        "a": "Yes. Just type any target size in the prompt (for example 'Compress PDF under 500 KB') or click Tweak on the plan card."
+      }
+    ]
   },
   {
     "path": "/compress-pdf-to-500kb",
     "tab": "workspace",
     "initialPrompt": "Compress PDF under 500 KB",
+    "heading": "Compress PDF to Under 500KB",
     "title": "Compress PDF to 500KB Online Free — WorkPilot",
     "description": "Reduce PDF file size under 500KB cleanly while keeping text readable for college and job application portals. Free and zero login.",
     "priority": "0.9",
-    "changefreq": "weekly"
+    "changefreq": "weekly",
+    "howTo": [
+      "Upload or drag your PDF into the workspace.",
+      "Run the pre-filled 'Compress PDF under 500 KB' workflow.",
+      "Download your verified PDF or share it via a 6-digit Quick Drop code."
+    ],
+    "faqs": [
+      {
+        "q": "Does compressing under 500KB keep text legible?",
+        "a": "Yes. WorkPilot targets the exact size cap iteratively so documents stay sharp and readable for portal reviewers."
+      },
+      {
+        "q": "Can I combine multiple PDFs and compress them together?",
+        "a": "Yes. Drop multiple files (PDF, Word, Excel, or images) and say 'Convert & merge all into one PDF under 500 KB'."
+      },
+      {
+        "q": "Is signup required?",
+        "a": "No login, no email, and no daily paywall."
+      }
+    ]
   },
   {
     "path": "/compress-pdf-to-1mb",
     "tab": "workspace",
     "initialPrompt": "Compress PDF under 1 MB",
+    "heading": "Compress PDF to Under 1MB",
     "title": "Compress PDF to 1MB Online Free — WorkPilot",
     "description": "Compress PDFs under 1MB for fast email attachments and portal uploads with zero signup or watermarks.",
     "priority": "0.9",
-    "changefreq": "weekly"
+    "changefreq": "weekly",
+    "howTo": [
+      "Drop your PDF file above.",
+      "Run the 'Compress PDF under 1 MB' workflow.",
+      "Download immediately or chain another step like Sign PDF or Quick Drop."
+    ],
+    "faqs": [
+      {
+        "q": "Can I remove blank or extra pages before compressing?",
+        "a": "Yes. Type 'Remove last page and compress under 1 MB' to run both steps in one workflow."
+      },
+      {
+        "q": "Are compressed files watermarked?",
+        "a": "No. Every output is clean and watermark-free."
+      },
+      {
+        "q": "Does it work on mobile browsers?",
+        "a": "Yes. WorkPilot is mobile-friendly and works in Chrome, Safari, Edge, and Brave."
+      }
+    ]
   },
   {
     "path": "/scan-to-pdf",
     "tab": "studio",
     "studioMode": "scan",
+    "heading": "Scan to Clean PDF (Camera & B&W Cleanup)",
     "title": "Scan to Clean PDF (Camera & B&W Cleanup) — WorkPilot",
     "description": "Snap notes or upload photos, auto-trim borders, apply crisp black-and-white scan cleanup, export PDF, and send via 6-digit Quick Drop code.",
     "priority": "0.9",
-    "changefreq": "weekly"
+    "changefreq": "weekly",
+    "howTo": [
+      "Tap Scan with Camera or add one or more photos of your document.",
+      "Auto-trim dark edges and pick Magic B&W or Grayscale cleanup.",
+      "Export a clean A4 PDF or tap Send via Quick Drop to get a 6-digit code & QR."
+    ],
+    "faqs": [
+      {
+        "q": "Can I scan multiple pages into one PDF?",
+        "a": "Yes. Capture or add multiple photos, reorder them left/right, and export a single multi-page PDF."
+      },
+      {
+        "q": "Does scanning work offline inside the browser?",
+        "a": "Yes. Image cleanup and PDF generation run 100% locally in your browser."
+      },
+      {
+        "q": "How do I move the scanned PDF to my laptop or a print shop?",
+        "a": "Tap Send via Quick Drop (15-min burn) to get an instant 6-digit code and scannable QR code."
+      }
+    ]
   },
   {
     "path": "/print-shop-drop",
     "tab": "drop",
+    "heading": "Instant Print-Shop File Drop (6-Digit Code & QR)",
     "title": "Instant Print-Shop File Drop (6-Digit Code & QR) — WorkPilot",
     "description": "Send PDFs and small files to any print shop or desktop with a 6-digit code, QR scan, 15-min burn-after-read expiry, and B&W 2-up/4-up preflight.",
     "priority": "0.9",
-    "changefreq": "weekly"
+    "changefreq": "weekly",
+    "howTo": [
+      "Switch to Small File (≤ 5 MB) and drop your PDF or document.",
+      "Optionally turn on Print-Shop Pre-Flight (B&W ink-saver + 2-up/4-up layout).",
+      "Share the 6-digit code or scan the QR code — files auto-delete after 1 download / 15 min."
+    ],
+    "faqs": [
+      {
+        "q": "Do I need to log into WhatsApp Web or email at a print shop?",
+        "a": "No. Just open workpilotwp.in on the print-shop PC and enter your 6-digit code (or scan the QR)."
+      },
+      {
+        "q": "Is the file deleted automatically after printing?",
+        "a": "Yes. Burn after 1 download / 15-min expiry destroys the file after the first access or when the timer expires."
+      },
+      {
+        "q": "Can I add a password on top of the 6-digit code?",
+        "a": "Yes. Set an optional AES-256 passphrase before creating the drop."
+      }
+    ]
   },
   {
     "path": "/sign-pdf",
     "tab": "studio",
     "studioMode": "sign",
+    "heading": "Sign PDF Online Free (Draw, Type or Upload Signature)",
     "title": "Sign PDF Online Free (Draw, Type or Upload Signature) — WorkPilot",
     "description": "Draw with mouse or touch, type a clean signature, or extract ink from a photo and place it directly on any PDF page. Zero login, no watermark.",
     "priority": "0.9",
-    "changefreq": "weekly"
+    "changefreq": "weekly",
+    "howTo": [
+      "Draw your signature on the whiteboard, type your name, or upload a photo to extract clean ink.",
+      "Upload your PDF and drag/resize your signature on the exact page (or all pages).",
+      "Click Download Signed PDF — crisp vector quality, zero watermark."
+    ],
+    "faqs": [
+      {
+        "q": "Does signing upload my PDF or signature to a server?",
+        "a": "No. Drawing, extraction, preview, and PDF signing all happen inside your browser."
+      },
+      {
+        "q": "Can I sign with my finger or stylus on mobile?",
+        "a": "Yes. The Signature Whiteboard uses Pointer Events with pressure-sensitive smooth strokes on phones, tablets, and laptops."
+      },
+      {
+        "q": "Can I apply my signature to every page or just the last page?",
+        "a": "Yes. Toggle between Last page, All pages, or Custom page numbers before downloading."
+      }
+    ]
   },
   {
     "path": "/google-form-autofill",
     "tab": "forms",
+    "heading": "Google Form Autofill from Resume",
     "title": "Google Form Autofill from Resume — WorkPilot Form Agent",
     "description": "Extract details from your resume, match any public Google Form link automatically, review answers, and copy or autofill in one click.",
     "priority": "0.9",
-    "changefreq": "weekly"
+    "changefreq": "weekly",
+    "howTo": [
+      "Upload your resume (PDF/Word) or paste plain text inside your browser.",
+      "Paste any public Google Form /viewform link or list of questions.",
+      "Review extracted answers, copy individually, or send to the optional WorkPilot Form Assist extension."
+    ],
+    "faqs": [
+      {
+        "q": "Does it work with regular public Google Forms?",
+        "a": "Yes. Paste a normal /viewform link (or a pre-filled entry.<id> link) and WorkPilot extracts every question automatically."
+      },
+      {
+        "q": "Are my personal details stored on your servers?",
+        "a": "No. Paste-text matching runs locally in your browser, and optional Saved Details live strictly in your browser localStorage."
+      },
+      {
+        "q": "Can I use it without installing a browser extension?",
+        "a": "Yes. You get one-click Copy buttons per field, Copy All, CSV/TXT downloads, and pre-filled link generation directly in the web app."
+      }
+    ]
   },
   {
     "path": "/merge-excel-and-pdf",
     "tab": "workspace",
     "initialPrompt": "Convert and merge Excel and PDF into one PDF",
+    "heading": "Convert & Merge Excel, Word, Images & PDF Into One",
     "title": "Convert & Merge Excel, Word, Images & PDF Into One — WorkPilot",
     "description": "Drop mixed Excel, Word, PowerPoint, image, and PDF files. WorkPilot auto-converts and merges everything in your exact order into one PDF.",
     "priority": "0.9",
-    "changefreq": "weekly"
+    "changefreq": "weekly",
+    "howTo": [
+      "Drop your Excel, Word, PowerPoint, image, and PDF files together.",
+      "Drag file cards to set the exact final page order.",
+      "Run the workflow — WorkPilot auto-converts every non-PDF and merges them cleanly."
+    ],
+    "faqs": [
+      {
+        "q": "Do I need to convert Excel or Word to PDF separately first?",
+        "a": "No. WorkPilot builds a chained workflow that converts each non-PDF automatically and merges everything in one run."
+      },
+      {
+        "q": "Can I remove pages or add a watermark in the same prompt?",
+        "a": "Yes. Try multi-step prompts like 'Remove last page, watermark DRAFT, and compress under 4 MB'."
+      },
+      {
+        "q": "What file types are supported?",
+        "a": "PDF, Word (.docx/.doc), Excel (.xlsx/.xls), CSV/TSV, PowerPoint (.pptx/.ppt), PNG/JPG/WebP images, and TXT/Markdown."
+      }
+    ]
   }
 ]

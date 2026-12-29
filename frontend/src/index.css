@@ -342,6 +342,11 @@ html[data-theme="dark"] .border-neutral-300 {
   border-color: var(--am-hairline-strong) !important;
 }
 
+html[data-theme="dark"] .divide-neutral-300 > :not(:last-child),
+html[data-theme="dark"] .divide-neutral-200 > :not(:last-child) {
+  border-color: var(--am-hairline) !important;
+}
+
 html[data-theme="dark"] .text-\[\#171717\],
 html[data-theme="dark"] .text-neutral-900,
 html[data-theme="dark"] .text-neutral-800 {

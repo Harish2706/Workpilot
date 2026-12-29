@@ -5,7 +5,7 @@
       "destination": "https://labslot-h9x1.onrender.com/api/stats/collect"
     },
     {
-      "source": "/((?!wp-metrics|downloads/|sitemap\\.xml|robots\\.txt|assets/|favicon\\.ico|favicon\\.svg|manifest\\.json|og-image\\.png).*)",
+      "source": "/((?!wp-metrics|downloads/|sitemap\\.xml|robots\\.txt|llms\\.txt|assets/|favicon\\.ico|favicon\\.svg|manifest\\.json|og-image\\.png).*)",
       "destination": "/index.html"
     }
   ],
@@ -20,9 +20,21 @@
       ]
     },
     {
+      "source": "/wp-ops-stats",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
       "source": "/assets/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/(sitemap\\.xml|robots\\.txt|llms\\.txt)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=3600, must-revalidate" }
       ]
     }
   ]

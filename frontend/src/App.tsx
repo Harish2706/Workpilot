@@ -3,6 +3,7 @@ import { warmUpApi, type ApiHealthState } from './api/client';
 import { CommandPalette, type PaletteTab } from './components/CommandPalette';
 import { FeedbackModal } from './components/FeedbackModal';
 import { PrivacyModal } from './components/PrivacyModal';
+import { SeoGuideSection, type SeoFaqItem } from './components/SeoGuideSection';
 import type { StudioMode } from './pages/StudioPage';
 import type { CreateDropResponse } from './types';
 import seoRoutes from '../seo-routes.json';
@@ -14,8 +15,11 @@ interface SeoRouteConfig {
   studioMode?: StudioMode;
   resizerPreset?: string;
   initialPrompt?: string;
+  heading: string;
   title: string;
   description: string;
+  howTo: string[];
+  faqs: SeoFaqItem[];
 }
 
 const SEO_ROUTES = seoRoutes as SeoRouteConfig[];
@@ -392,44 +396,65 @@ export default function App() {
         </Suspense>
       </main>
 
+      {initial.seoMeta && (
+        <SeoGuideSection
+          route={initial.seoMeta}
+          relatedRoutes={SEO_ROUTES.filter((r) => r.path !== initial.seoMeta?.path).slice(0, 5)}
+        />
+      )}
+
       <footer className="mb-16 border-t border-neutral-300 bg-[#fffdf5] md:mb-0">
-        <div className="font-mono-wp mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-[11px] text-neutral-500 sm:px-6">
-          <div className="flex items-center gap-3">
-            <span>WorkPilot</span>
-            <button
-              type="button"
-              onClick={() => setFeedbackOpen(true)}
-              className="border border-[#171717] bg-white px-2.5 py-1 text-[11px] font-bold text-[#171717] hover:bg-[#ffdf38]"
-            >
-              Suggestions / Comment
-            </button>
-            <button
-              type="button"
-              onClick={() => setPrivacyOpen(true)}
-              className="underline hover:text-[#171717]"
-            >
-              Privacy
-            </button>
-          </div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] text-neutral-500">
-            <span
-              aria-hidden="true"
-              className={`h-2 w-2 rounded-full ${
-                apiState === 'ready'
-                  ? 'bg-emerald-500'
+        <div className="font-mono-wp mx-auto max-w-6xl space-y-3 px-4 py-4 text-[11px] text-neutral-500 sm:px-6">
+          <nav aria-label="Popular tools" className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span className="font-bold uppercase tracking-wider text-neutral-600">Popular tools:</span>
+            {SEO_ROUTES.map((route) => (
+              <a
+                key={route.path}
+                href={route.path}
+                className="underline-offset-2 hover:underline hover:text-[#171717]"
+              >
+                {route.heading.split(' (')[0]}
+              </a>
+            ))}
+          </nav>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-300 pt-3">
+            <div className="flex items-center gap-3">
+              <span>WorkPilot</span>
+              <button
+                type="button"
+                onClick={() => setFeedbackOpen(true)}
+                className="border border-[#171717] bg-white px-2.5 py-1 text-[11px] font-bold text-[#171717] hover:bg-[#ffdf38]"
+              >
+                Suggestions / Comment
+              </button>
+              <button
+                type="button"
+                onClick={() => setPrivacyOpen(true)}
+                className="underline hover:text-[#171717]"
+              >
+                Privacy
+              </button>
+            </div>
+            <span className="inline-flex items-center gap-1.5 text-[11px] text-neutral-500">
+              <span
+                aria-hidden="true"
+                className={`h-2 w-2 rounded-full ${
+                  apiState === 'ready'
+                    ? 'bg-emerald-500'
+                    : apiState === 'warming'
+                      ? 'animate-pulse bg-amber-400'
+                      : 'bg-neutral-400'
+                }`}
+              />
+              <span>
+                {apiState === 'ready'
+                  ? 'Ready'
                   : apiState === 'warming'
-                    ? 'animate-pulse bg-amber-400'
-                    : 'bg-neutral-400'
-              }`}
-            />
-            <span>
-              {apiState === 'ready'
-                ? 'Ready'
-                : apiState === 'warming'
-                  ? 'Waking up…'
-                  : 'Offline'}
+                    ? 'Waking up…'
+                    : 'Offline'}
+              </span>
             </span>
-          </span>
+          </div>
         </div>
       </footer>
 

@@ -1,0 +1,19 @@
+# WorkPilot
+
+> WorkPilot (https://workpilotwp.in) is a free, zero-login, privacy-first web workspace for PDF, image, document, spreadsheet, form-filling, and short-code file sharing tools.
+
+## Official Links
+- Website: https://workpilotwp.in/
+- Source Code: https://github.com/Harish2706/Workpilot
+
+## Free Tools
+- [Passport Photo Resizer (200×230 px, Under 50KB)](https://workpilotwp.in/passport-photo-resizer): Resize and compress passport photos to exact 200×230 px and under 50KB without stretching. Runs 100% locally in your browser with zero login or watermarks.
+- [Signature Resizer & White Background Cleaner (Under 20KB)](https://workpilotwp.in/signature-resizer): Clean paper background, darken ink, and resize your signature to 140×60 px under 20KB for exam and job portals. Private, instant, browser-only.
+- [Compress PDF to Under 200KB](https://workpilotwp.in/compress-pdf-to-200kb): Shrink any PDF to under 200KB for strict exam, scholarship, and government portal upload limits. Free, zero login, no watermark.
+- [Compress PDF to Under 500KB](https://workpilotwp.in/compress-pdf-to-500kb): Reduce PDF file size under 500KB cleanly while keeping text readable for college and job application portals. Free and zero login.
+- [Compress PDF to Under 1MB](https://workpilotwp.in/compress-pdf-to-1mb): Compress PDFs under 1MB for fast email attachments and portal uploads with zero signup or watermarks.
+- [Scan to Clean PDF (Camera & B&W Cleanup)](https://workpilotwp.in/scan-to-pdf): Snap notes or upload photos, auto-trim borders, apply crisp black-and-white scan cleanup, export PDF, and send via 6-digit Quick Drop code.
+- [Instant Print-Shop File Drop (6-Digit Code & QR)](https://workpilotwp.in/print-shop-drop): Send PDFs and small files to any print shop or desktop with a 6-digit code, QR scan, 15-min burn-after-read expiry, and B&W 2-up/4-up preflight.
+- [Sign PDF Online Free (Draw, Type or Upload Signature)](https://workpilotwp.in/sign-pdf): Draw with mouse or touch, type a clean signature, or extract ink from a photo and place it directly on any PDF page. Zero login, no watermark.
+- [Google Form Autofill from Resume](https://workpilotwp.in/google-form-autofill): Extract details from your resume, match any public Google Form link automatically, review answers, and copy or autofill in one click.
+- [Convert & Merge Excel, Word, Images & PDF Into One](https://workpilotwp.in/merge-excel-and-pdf): Drop mixed Excel, Word, PowerPoint, image, and PDF files. WorkPilot auto-converts and merges everything in your exact order into one PDF.
