@@ -125,16 +125,18 @@ export function CommandPalette({
       role="dialog"
       aria-modal="true"
       aria-label="WorkPilot Command Palette"
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[#171717]/45 px-4 pt-[12vh]"
+      className="wp-sheet-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-start sm:px-4 sm:pt-[12vh]"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl overflow-hidden border-[3px] border-[#171717] bg-[#fffdf5]"
-        style={{ boxShadow: '8px 8px 0 #171717' }}
+        className="wp-bottom-sheet w-full max-w-xl overflow-hidden rounded-t-2xl border border-[var(--wp-border)] bg-[var(--wp-surface)] sm:rounded-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2 border-b-[3px] border-[#171717] bg-[#ffdf38] px-4 py-3">
-          <span className="font-mono-wp text-xs font-bold uppercase">⌘K</span>
+        <div aria-hidden="true" className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-[var(--wp-border-strong)] sm:hidden" />
+        <div className="flex items-center gap-2.5 border-b border-[var(--wp-border)] px-4 py-3">
+          <span className="font-mono-wp rounded border border-[var(--wp-border)] bg-[var(--wp-canvas)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--wp-text-muted)]">
+            ⌘K
+          </span>
           <input
             ref={inputRef}
             type="text"
@@ -146,19 +148,19 @@ export function CommandPalette({
                 submitTopAction();
               }
             }}
-            placeholder="Find a tool, paste WP-XXXX-XX code, or type a task…"
-            className="w-full bg-transparent text-base font-bold placeholder:font-medium placeholder:text-[#171717]/60 focus:outline-none"
+            placeholder="Find a tool, paste drop code, or type a task…"
+            className="w-full border-none bg-transparent text-base font-medium text-[var(--wp-text)] placeholder:text-[var(--wp-text-subtle)] focus:shadow-none focus:outline-none sm:text-sm"
           />
           <button
             type="button"
             onClick={onClose}
-            className="font-mono-wp border-2 border-[#171717] bg-white px-2 py-0.5 text-[10px] font-bold uppercase"
+            className="font-mono-wp rounded-md border border-[var(--wp-border)] bg-[var(--wp-canvas)] px-2 py-1 text-[10px] font-medium uppercase text-[var(--wp-text-muted)] hover:text-[var(--wp-text)]"
           >
             Esc
           </button>
         </div>
 
-        <div className="max-h-[60vh] divide-y-2 divide-[#171717]/15 overflow-y-auto p-2">
+        <div className="max-h-[60dvh] divide-y divide-[var(--wp-border)] overflow-y-auto p-2" style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' }}>
           {looksLikeDropCode && (
             <button
               type="button"

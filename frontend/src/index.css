@@ -1,527 +1,640 @@
 @import "tailwindcss";
 
+/* ============================================================================
+   WORKPILOT DESIGN SYSTEM — Functional Neo-Minimalism with Selective Glass
+   Inspired by Linear, Vercel Geist, and Apple floating glass controls.
+   ============================================================================ */
+
 :root {
-  --wp-ink: #171717;
-  --wp-paper: #fffdf5;
-  --wp-yellow: #ffdf38;
-  --wp-purple: #c4adff;
-  --wp-lime: #ceff75;
-  --wp-orange: #ff8d63;
+  /* Light Mode (Default — optimal for document/PDF readability) */
+  --wp-canvas: #FAFAFA;
+  --wp-surface: #FFFFFF;
+  --wp-surface-hover: #F4F4F5;
+  --wp-surface-sunken: #F4F4F5;
+  --wp-border: #E4E4E7;
+  --wp-border-strong: #D4D4D8;
+  --wp-text: #09090B;
+  --wp-text-muted: #71717A;
+  --wp-text-subtle: #A1A1AA;
+
+  /* Single Primary Brand Accent — Electric Indigo */
+  --wp-accent: #6366F1;
+  --wp-accent-hover: #4F46E5;
+  --wp-accent-soft: rgba(99, 102, 241, 0.10);
+  --wp-accent-border: rgba(99, 102, 241, 0.40);
+
+  /* Semantic Status Colors */
+  --wp-emerald: #10B981;
+  --wp-emerald-soft: rgba(16, 185, 129, 0.10);
+  --wp-emerald-border: rgba(16, 185, 129, 0.30);
+  --wp-emerald-text: #047857;
+
+  --wp-amber: #F59E0B;
+  --wp-amber-soft: rgba(245, 158, 11, 0.10);
+  --wp-amber-border: rgba(245, 158, 11, 0.32);
+  --wp-amber-text: #B45309;
+
+  --wp-rose: #F43F5E;
+  --wp-rose-soft: rgba(244, 63, 94, 0.10);
+  --wp-rose-border: rgba(244, 63, 94, 0.30);
+  --wp-rose-text: #BE123C;
+
+  /* Selective Apple-Style Glass Surfaces */
+  --wp-glass-bg: rgba(255, 255, 255, 0.82);
+  --wp-glass-border: rgba(228, 228, 231, 0.85);
+  --wp-glass-shadow: 0 12px 32px rgba(9, 9, 11, 0.08), 0 2px 6px rgba(9, 9, 11, 0.04);
+  --wp-backdrop: rgba(9, 9, 11, 0.24);
+  --wp-card-shadow: 0 1px 2px rgba(9, 9, 11, 0.04);
+  --wp-shimmer-a: #F4F4F5;
+  --wp-shimmer-b: #E4E4E7;
+
+  /* Legacy var aliases kept for safety */
+  --wp-ink: var(--wp-text);
+  --wp-paper: var(--wp-canvas);
+  --wp-yellow: var(--wp-accent);
+  --wp-purple: var(--wp-accent-soft);
+  --wp-lime: var(--wp-emerald-soft);
+  --wp-orange: var(--wp-rose-soft);
+
+  --wp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  /* Dark Mode — Rich Zinc Black (zero harsh #000000) */
+  --wp-canvas: #09090B;
+  --wp-surface: #121215;
+  --wp-surface-hover: #1C1C21;
+  --wp-surface-sunken: #18181B;
+  --wp-border: #27272A;
+  --wp-border-strong: #3F3F46;
+  --wp-text: #FAFAFA;
+  --wp-text-muted: #A1A1AA;
+  --wp-text-subtle: #71717A;
+
+  --wp-accent: #6366F1;
+  --wp-accent-hover: #4F46E5;
+  --wp-accent-soft: rgba(99, 102, 241, 0.14);
+  --wp-accent-border: rgba(99, 102, 241, 0.45);
+
+  --wp-emerald-soft: rgba(16, 185, 129, 0.14);
+  --wp-emerald-border: rgba(16, 185, 129, 0.32);
+  --wp-emerald-text: #34D399;
+
+  --wp-amber-soft: rgba(245, 158, 11, 0.14);
+  --wp-amber-border: rgba(245, 158, 11, 0.34);
+  --wp-amber-text: #FBBF24;
+
+  --wp-rose-soft: rgba(244, 63, 94, 0.14);
+  --wp-rose-border: rgba(244, 63, 94, 0.34);
+  --wp-rose-text: #FB7185;
+
+  --wp-glass-bg: rgba(18, 18, 21, 0.80);
+  --wp-glass-border: rgba(255, 255, 255, 0.10);
+  --wp-glass-shadow: 0 18px 48px rgba(0, 0, 0, 0.50), 0 2px 8px rgba(0, 0, 0, 0.30);
+  --wp-backdrop: rgba(0, 0, 0, 0.54);
+  --wp-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --wp-shimmer-a: #18181B;
+  --wp-shimmer-b: #27272A;
+
+  color-scheme: dark;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html,
 body {
   margin: 0;
-  background-color: var(--wp-paper);
-  color: var(--wp-ink);
-  font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  background-color: var(--wp-canvas);
+  color: var(--wp-text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  max-width: 100vw;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.font-mono-wp {
-  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+h1, h2, h3, h4 {
+  letter-spacing: -0.02em;
+  color: var(--wp-text);
 }
+
+::selection {
+  background: rgba(99, 102, 241, 0.25);
+  color: var(--wp-text);
+}
+
+.font-mono-wp,
+code,
+kbd,
+pre {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Minimal scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--wp-border-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--wp-text-subtle);
+  background-clip: padding-box;
+}
+
+/* Safe area & dynamic viewport helpers */
+.min-h-dvh {
+  min-height: 100dvh;
+}
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* ============================================================================
+   CORE PRIMITIVES — Flat Hairline Cards, Crisp Buttons, Inputs, Glass Pills
+   ============================================================================ */
 
 .wp-grid-bg {
-  background-color: var(--wp-yellow);
-  background-image:
-    linear-gradient(#17171714 1px, transparent 1px),
-    linear-gradient(90deg, #17171714 1px, transparent 1px);
+  background-color: var(--wp-canvas);
+  background-image: radial-gradient(var(--wp-border) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
 .wp-card {
-  background: #ffffff;
-  border: 3px solid var(--wp-ink);
-  box-shadow: 6px 6px 0 var(--wp-ink);
+  background: var(--wp-surface);
+  border: 1px solid var(--wp-border);
+  border-radius: 12px;
+  box-shadow: var(--wp-card-shadow);
+  color: var(--wp-text);
+  transition: border-color 160ms var(--wp-ease), background-color 160ms var(--wp-ease);
 }
 
 .wp-card-sm {
-  background: #ffffff;
-  border: 2px solid var(--wp-ink);
-  box-shadow: 3px 3px 0 var(--wp-ink);
+  background: var(--wp-surface);
+  border: 1px solid var(--wp-border);
+  border-radius: 10px;
+  box-shadow: none;
+  color: var(--wp-text);
+  transition: border-color 160ms var(--wp-ease), background-color 160ms var(--wp-ease);
+}
+
+.wp-glass-toolbar {
+  background: var(--wp-glass-bg);
+  backdrop-filter: saturate(160%) blur(16px);
+  -webkit-backdrop-filter: saturate(160%) blur(16px);
+  border: 1px solid var(--wp-glass-border);
+  box-shadow: var(--wp-glass-shadow);
 }
 
 .wp-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  border: 3px solid var(--wp-ink);
-  box-shadow: 4px 4px 0 var(--wp-ink);
-  font-family: 'IBM Plex Mono', ui-monospace, monospace;
-  font-weight: 700;
+  gap: 0.45rem;
+  min-height: 38px;
+  padding: 0.5rem 0.95rem;
+  border-radius: 8px;
+  border: 1px solid var(--wp-border);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-weight: 500;
   font-size: 0.8125rem;
-  padding: 0.625rem 1.125rem;
+  line-height: 1.25;
+  letter-spacing: -0.006em;
   cursor: pointer;
-  transition: transform 120ms ease, box-shadow 120ms ease;
-}
-
-.wp-btn:hover:not(:disabled) {
-  transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0 var(--wp-ink);
+  touch-action: manipulation;
+  box-shadow: none;
+  transition:
+    background-color 150ms var(--wp-ease),
+    border-color 150ms var(--wp-ease),
+    color 150ms var(--wp-ease),
+    transform 100ms var(--wp-ease),
+    opacity 150ms var(--wp-ease);
 }
 
 .wp-btn:active:not(:disabled) {
-  transform: translate(3px, 3px);
-  box-shadow: 1px 1px 0 var(--wp-ink);
+  transform: scale(0.98);
 }
 
 .wp-btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
 .wp-btn-primary {
-  background: var(--wp-yellow);
-  color: var(--wp-ink);
+  background: var(--wp-accent);
+  border-color: var(--wp-accent);
+  color: #FFFFFF;
 }
 
-.wp-btn-secondary {
-  background: #ffffff;
-  color: var(--wp-ink);
+.wp-btn-primary:hover:not(:disabled) {
+  background: var(--wp-accent-hover);
+  border-color: var(--wp-accent-hover);
 }
 
 .wp-btn-lime {
-  background: var(--wp-lime);
-  color: var(--wp-ink);
+  background: var(--wp-accent);
+  border-color: var(--wp-accent);
+  color: #FFFFFF;
+}
+
+.wp-btn-lime:hover:not(:disabled) {
+  background: var(--wp-accent-hover);
+  border-color: var(--wp-accent-hover);
+}
+
+.wp-btn-secondary {
+  background: var(--wp-surface);
+  border-color: var(--wp-border);
+  color: var(--wp-text);
+}
+
+.wp-btn-secondary:hover:not(:disabled) {
+  background: var(--wp-surface-hover);
+  border-color: var(--wp-border-strong);
 }
 
 .wp-btn-danger {
-  background: var(--wp-orange);
-  color: var(--wp-ink);
+  background: var(--wp-rose-soft);
+  border-color: var(--wp-rose-border);
+  color: var(--wp-rose-text);
 }
 
-.wp-input {
-  width: 100%;
-  border: 2px solid var(--wp-ink);
-  background: #ffffff;
-  color: var(--wp-ink);
-  padding: 0.625rem 0.75rem;
-  font-size: 0.9375rem;
+.wp-btn-danger:hover:not(:disabled) {
+  background: var(--wp-rose);
+  border-color: var(--wp-rose);
+  color: #FFFFFF;
 }
 
-.wp-input:focus-visible,
-.wp-btn:focus-visible,
-button:focus-visible,
-a:focus-visible {
-  outline: 3px solid #7340cb;
-  outline-offset: 3px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wp-btn,
-  .wp-btn:hover,
-  .wp-btn:active {
-    transition: none;
-    transform: none;
-  }
-}
-
-/* ============================================================================
-   DARK MODE — Apple Music inspired (restrained, monochrome, single crimson accent)
-   ============================================================================ */
-html[data-theme="dark"] {
-  --am-bg: #000000;
-  --am-surface: #1c1c1e;
-  --am-surface-2: #242426;
-  --am-surface-3: #2c2c2e;
-  --am-hairline: rgba(255, 255, 255, 0.085);
-  --am-hairline-strong: rgba(255, 255, 255, 0.16);
-  --am-text: #f5f5f7;
-  --am-text-secondary: #a1a1a6;
-  --am-text-tertiary: #6e6e73;
-  --am-red: #fa243c;
-  --am-red-hover: #ff375f;
-  --am-red-soft: rgba(250, 36, 60, 0.14);
-  color-scheme: dark;
-}
-
-html[data-theme="dark"] ::selection {
-  background: rgba(250, 36, 60, 0.35);
-  color: #ffffff;
-}
-
-/* Minimal macOS-style dark scrollbar */
-html[data-theme="dark"] ::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
-}
-html[data-theme="dark"] ::-webkit-scrollbar-track {
-  background: transparent;
-}
-html[data-theme="dark"] ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.28);
-  background-clip: padding-box;
-}
-
-html[data-theme="dark"] body {
-  background-color: var(--am-bg);
-  background-image: none;
-  color: var(--am-text);
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Space Grotesk', system-ui, sans-serif;
-  letter-spacing: -0.011em;
-}
-
-html[data-theme="dark"] h1,
-html[data-theme="dark"] h2,
-html[data-theme="dark"] h3 {
-  letter-spacing: -0.025em;
-  color: var(--am-text);
-}
-
-/* Clean solid hero surface — zero grid clutter, zero neon aurora */
-html[data-theme="dark"] .wp-grid-bg {
-  background-color: #0d0d0f;
-  background-image: none;
-  border-bottom: 1px solid var(--am-hairline) !important;
-  box-shadow: none;
-}
-
-/* Apple vibrancy top navigation bar */
-html[data-theme="dark"] header {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  background: rgba(22, 22, 24, 0.78) !important;
-  backdrop-filter: saturate(180%) blur(24px);
-  -webkit-backdrop-filter: saturate(180%) blur(24px);
-  border-bottom: 1px solid var(--am-hairline) !important;
-  box-shadow: none;
-}
-
-/* Iconic Apple Music red brand mark */
-html[data-theme="dark"] header span[aria-hidden="true"].bg-\[\#ffdf38\] {
-  background: var(--am-red) !important;
-  color: #ffffff !important;
-  border: none !important;
-  border-radius: 7px !important;
-  box-shadow: none !important;
-}
-
-html[data-theme="dark"] header nav button {
-  border-radius: 8px !important;
-  border-width: 1px !important;
-  transition: background-color 140ms ease, color 140ms ease;
-}
-
-html[data-theme="dark"] header nav button.bg-\[\#ffdf38\] {
-  background: var(--am-red-soft) !important;
-  border-color: transparent !important;
-  color: var(--am-red) !important;
-}
-
-html[data-theme="dark"] header nav button:not(.bg-\[\#ffdf38\]):hover {
-  background: rgba(255, 255, 255, 0.06) !important;
-  color: var(--am-text) !important;
-}
-
-html[data-theme="dark"] footer {
-  background: #000000 !important;
-  border-top: 1px solid var(--am-hairline) !important;
-}
-
-/* Sleek flat Apple-style elevated cards */
-html[data-theme="dark"] .wp-card {
-  background: var(--am-surface);
-  border: 1px solid var(--am-hairline);
-  border-radius: 14px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
-  color: var(--am-text);
-  transition: background-color 160ms ease, border-color 160ms ease;
-}
-
-html[data-theme="dark"] .wp-card-sm {
-  background: var(--am-surface);
-  border: 1px solid var(--am-hairline);
-  border-radius: 10px;
-  box-shadow: none;
-  color: var(--am-text);
-}
-
-/* Clean, refined Apple Music buttons */
-html[data-theme="dark"] .wp-btn {
-  border: 1px solid transparent;
-  border-radius: 10px;
-  box-shadow: none;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  transition: background-color 140ms ease, opacity 140ms ease, transform 120ms ease;
-}
-
-html[data-theme="dark"] .wp-btn:hover:not(:disabled) {
-  transform: none;
-  box-shadow: none;
-}
-
-html[data-theme="dark"] .wp-btn:active:not(:disabled) {
-  transform: scale(0.985);
-}
-
-html[data-theme="dark"] .wp-btn-primary,
-html[data-theme="dark"] .wp-btn-lime {
-  background: var(--am-red) !important;
-  border-color: transparent !important;
-  color: #ffffff !important;
-}
-
-html[data-theme="dark"] .wp-btn-primary:hover:not(:disabled),
-html[data-theme="dark"] .wp-btn-lime:hover:not(:disabled) {
-  background: var(--am-red-hover) !important;
-}
-
-html[data-theme="dark"] .wp-btn-secondary {
-  background: var(--am-surface-2) !important;
-  border-color: var(--am-hairline) !important;
-  color: var(--am-text) !important;
-}
-
-html[data-theme="dark"] .wp-btn-secondary:hover:not(:disabled) {
-  background: var(--am-surface-3) !important;
-  border-color: var(--am-hairline-strong) !important;
-}
-
-html[data-theme="dark"] .wp-btn-danger {
-  background: var(--am-red-soft) !important;
-  border-color: rgba(250, 36, 60, 0.35) !important;
-  color: var(--am-red-hover) !important;
-}
-
-/* Crisp recessed dark inputs */
-html[data-theme="dark"] .wp-input,
-html[data-theme="dark"] textarea,
-html[data-theme="dark"] select {
-  background-color: #161618;
-  color: var(--am-text);
-  border: 1px solid var(--am-hairline-strong);
-  border-radius: 10px;
-  box-shadow: none;
-  transition: border-color 140ms ease, background-color 140ms ease;
-}
-
-html[data-theme="dark"] .wp-input:focus,
-html[data-theme="dark"] textarea:focus,
-html[data-theme="dark"] select:focus {
-  background-color: #1c1c1e;
-  border-color: var(--am-red);
-  box-shadow: 0 0 0 3px var(--am-red-soft);
-  outline: none;
-}
-
-/* Neutral surface mapping */
-html[data-theme="dark"] .bg-\[\#fffdf5\],
-html[data-theme="dark"] .bg-white {
-  background-color: var(--am-surface) !important;
-  color: var(--am-text);
-}
-
-html[data-theme="dark"] .bg-neutral-50,
-html[data-theme="dark"] .bg-neutral-100,
-html[data-theme="dark"] .bg-neutral-200 {
-  background-color: var(--am-surface-2) !important;
-  color: var(--am-text);
-}
-
-html[data-theme="dark"] .hover\:bg-neutral-100:hover,
-html[data-theme="dark"] .hover\:bg-\[\#fffdf5\]:hover {
-  background-color: var(--am-surface-3) !important;
-}
-
-html[data-theme="dark"] .border-\[\#171717\],
-html[data-theme="dark"] .border-neutral-300 {
-  border-color: var(--am-hairline-strong) !important;
-}
-
-html[data-theme="dark"] .divide-neutral-300 > :not(:last-child),
-html[data-theme="dark"] .divide-neutral-200 > :not(:last-child) {
-  border-color: var(--am-hairline) !important;
-}
-
-html[data-theme="dark"] .text-\[\#171717\],
-html[data-theme="dark"] .text-neutral-900,
-html[data-theme="dark"] .text-neutral-800 {
-  color: var(--am-text) !important;
-}
-
-html[data-theme="dark"] .text-neutral-700,
-html[data-theme="dark"] .text-neutral-600,
-html[data-theme="dark"] .text-neutral-500 {
-  color: var(--am-text-secondary) !important;
-}
-
-/* Restrained single-accent badges & highlights (zero rainbow clutter) */
-html[data-theme="dark"] .bg-\[\#ffdf38\] {
-  background: var(--am-red-soft) !important;
-  border-color: rgba(250, 36, 60, 0.28) !important;
-  color: var(--am-red-hover) !important;
-}
-
-html[data-theme="dark"] .bg-\[\#c4adff\] {
-  background: var(--am-surface-3) !important;
-  border-color: var(--am-hairline-strong) !important;
-  color: var(--am-text) !important;
-  box-shadow: none;
-}
-
-/* Hero headline highlight — sleek Apple Music red */
-html[data-theme="dark"] h1 span.bg-\[\#c4adff\] {
-  background: transparent !important;
-  border: none !important;
-  color: var(--am-red) !important;
-  padding: 0 !important;
-  margin-top: 0.25rem;
-}
-
-html[data-theme="dark"] .bg-\[\#ceff75\] {
-  background: rgba(48, 209, 88, 0.14) !important;
-  border-color: rgba(48, 209, 88, 0.30) !important;
-  color: #30d158 !important;
-}
-
-html[data-theme="dark"] .bg-\[\#ff8d63\] {
-  background: rgba(250, 36, 60, 0.14) !important;
-  border-color: rgba(250, 36, 60, 0.32) !important;
-  color: #ff453a !important;
-}
-
-/* Subtle clean monochrome showcase cards with quiet hover lift */
-html[data-theme="dark"] .wp-card.bg-\[\#c4adff\],
-html[data-theme="dark"] .wp-card.bg-\[\#ceff75\],
-html[data-theme="dark"] .wp-card.bg-\[\#ff8d63\] {
-  background: var(--am-surface) !important;
-  border: 1px solid var(--am-hairline) !important;
-  border-radius: 16px !important;
-  box-shadow: none !important;
-  color: var(--am-text) !important;
-}
-
-html[data-theme="dark"] .wp-card.bg-\[\#c4adff\]:hover,
-html[data-theme="dark"] .wp-card.bg-\[\#ceff75\]:hover,
-html[data-theme="dark"] .wp-card.bg-\[\#ff8d63\]:hover {
-  background: var(--am-surface-2) !important;
-  border-color: var(--am-hairline-strong) !important;
-  transform: none;
-}
-
-html[data-theme="dark"] .wp-card.bg-\[\#c4adff\] p:first-child,
-html[data-theme="dark"] .wp-card.bg-\[\#ceff75\] p:first-child,
-html[data-theme="dark"] .wp-card.bg-\[\#ff8d63\] p:first-child {
-  color: var(--am-red) !important;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
-  letter-spacing: 0.04em;
-}
-
-html[data-theme="dark"] .wp-card.bg-\[\#c4adff\] h3,
-html[data-theme="dark"] .wp-card.bg-\[\#ceff75\] h3,
-html[data-theme="dark"] .wp-card.bg-\[\#ff8d63\] h3 {
-  color: var(--am-text) !important;
-  font-weight: 600;
-}
-
-html[data-theme="dark"] .wp-card.bg-\[\#c4adff\] p:last-child,
-html[data-theme="dark"] .wp-card.bg-\[\#ceff75\] p:last-child,
-html[data-theme="dark"] .wp-card.bg-\[\#ff8d63\] p:last-child {
-  color: var(--am-text-secondary) !important;
-}
-
-/* Tracker bar & dark pills */
-html[data-theme="dark"] .bg-\[\#171717\] {
-  background: #141416 !important;
-  color: var(--am-text) !important;
-}
-
-html[data-theme="dark"] .bg-\[\#171717\] * {
-  color: inherit;
-}
-
-html[data-theme="dark"] .hover\:bg-\[\#ffdf38\]:hover,
-html[data-theme="dark"] .hover\:bg-\[\#ceff75\]:hover,
-html[data-theme="dark"] .hover\:bg-\[\#c4adff\]:hover {
-  background: var(--am-surface-3) !important;
-  color: var(--am-text) !important;
-}
-
-html[data-theme="dark"] .hover\:bg-\[\#ff8d63\]:hover {
-  background: var(--am-red-soft) !important;
-  color: var(--am-red-hover) !important;
-}
-
-/* Soft tinted alert boxes */
-html[data-theme="dark"] .bg-\[\#ffdf38\]\/40,
-html[data-theme="dark"] .bg-\[\#ffdf38\]\/55,
-html[data-theme="dark"] .bg-\[\#ffdf38\]\/70,
-html[data-theme="dark"] .bg-\[\#c4adff\]\/35,
-html[data-theme="dark"] .bg-\[\#c4adff\]\/50 {
-  background: var(--am-surface-2) !important;
-  border-color: var(--am-hairline-strong) !important;
-  color: var(--am-text-secondary) !important;
-}
-
-html[data-theme="dark"] .bg-\[\#ceff75\]\/55,
-html[data-theme="dark"] .bg-\[\#ceff75\]\/50 {
-  background: rgba(48, 209, 88, 0.10) !important;
-  border-color: rgba(48, 209, 88, 0.25) !important;
-  color: #86efac !important;
-}
-
-html[data-theme="dark"] ::placeholder {
-  color: var(--am-text-tertiary);
-}
-
-/* Remove harsh boxy inline shadows & round corners consistently */
-html[data-theme="dark"] [style*="box-shadow"] {
-  border-radius: 12px;
-  box-shadow: none !important;
-}
-
-/* Frosted Apple-style sheet backdrop for CommandPalette & modals */
-html[data-theme="dark"] .bg-\[\#171717\]\/45 {
-  background-color: rgba(0, 0, 0, 0.62) !important;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-}
-
-html[data-theme="dark"] [role="dialog"] > div {
-  border-radius: 16px !important;
-  border: 1px solid var(--am-hairline-strong) !important;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72) !important;
-  overflow: hidden;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html[data-theme="dark"] .wp-card,
-  html[data-theme="dark"] .wp-btn,
-  html[data-theme="dark"] header nav button {
-    transition: none !important;
-    transform: none !important;
-  }
-}
-
-/* Mobile & cross-device ergonomics */
-html,
-body {
-  overflow-x: hidden;
-  max-width: 100vw;
-  -webkit-tap-highlight-color: transparent;
-}
-
-@media (max-width: 767px) {
-  /* Prevent iOS Safari from auto-zooming on input focus */
+@layer base {
   input[type="text"],
   input[type="password"],
   input[type="email"],
   input[type="number"],
   input[type="search"],
+  input[type="url"],
+  textarea,
+  select {
+    border-radius: 8px;
+    border: 1px solid var(--wp-border);
+    background-color: var(--wp-surface);
+    color: var(--wp-text);
+    box-shadow: none;
+    transition: border-color 150ms var(--wp-ease), box-shadow 150ms var(--wp-ease), background-color 150ms var(--wp-ease);
+  }
+}
+
+.wp-input {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--wp-border);
+  background-color: var(--wp-surface);
+  color: var(--wp-text);
+  box-shadow: none;
+  padding: 0.5625rem 0.75rem;
+  font-size: 0.875rem;
+  transition: border-color 150ms var(--wp-ease), box-shadow 150ms var(--wp-ease), background-color 150ms var(--wp-ease);
+}
+
+.wp-input:focus,
+textarea:focus,
+select:focus,
+input:focus-visible {
+  border-color: var(--wp-accent);
+  box-shadow: 0 0 0 3px var(--wp-accent-soft);
+  outline: none;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--wp-accent);
+  outline-offset: 2px;
+}
+
+::placeholder {
+  color: var(--wp-text-subtle);
+}
+
+/* Shimmer skeleton loader for async views & cold starts */
+@keyframes wp-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.wp-skeleton {
+  background: linear-gradient(90deg, var(--wp-shimmer-a) 25%, var(--wp-shimmer-b) 50%, var(--wp-shimmer-a) 75%);
+  background-size: 200% 100%;
+  animation: wp-shimmer 1.6s var(--wp-ease) infinite;
+  border-radius: 10px;
+}
+
+/* Frosted modal backdrop & sheet */
+.wp-sheet-backdrop {
+  background-color: var(--wp-backdrop);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Header & Mobile Nav */
+.wp-header {
+  background: var(--wp-canvas);
+  border-bottom: 1px solid transparent;
+  transition: border-color 180ms var(--wp-ease), background-color 180ms var(--wp-ease);
+}
+
+.wp-header-scrolled {
+  background: var(--wp-glass-bg);
+  backdrop-filter: saturate(160%) blur(18px);
+  -webkit-backdrop-filter: saturate(160%) blur(18px);
+  border-bottom-color: var(--wp-border);
+}
+
+.wp-mobile-nav {
+  background: var(--wp-glass-bg);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-top: 1px solid var(--wp-glass-border);
+}
+
+/* Subtle semantic pill helpers */
+.wp-badge-emerald {
+  background: var(--wp-emerald-soft);
+  border: 1px solid var(--wp-emerald-border);
+  color: var(--wp-emerald-text);
+  border-radius: 999px;
+}
+.wp-badge-amber {
+  background: var(--wp-amber-soft);
+  border: 1px solid var(--wp-amber-border);
+  color: var(--wp-amber-text);
+  border-radius: 999px;
+}
+.wp-badge-rose {
+  background: var(--wp-rose-soft);
+  border: 1px solid var(--wp-rose-border);
+  color: var(--wp-rose-text);
+  border-radius: 999px;
+}
+.wp-badge-indigo {
+  background: var(--wp-accent-soft);
+  border: 1px solid var(--wp-accent-border);
+  color: var(--wp-accent);
+  border-radius: 999px;
+}
+
+/* Global tactile button physics */
+button,
+a[role="button"] {
+  touch-action: manipulation;
+}
+
+/* ============================================================================
+   UNIFIED NEO-MINIMALIST REMAP FOR EXISTING VIEWS (Light + Dark)
+   Replaces legacy heavy yellow/purple/black neo-brutalist utility tokens with
+   restrained monochrome surfaces + hairline 1px borders + Electric Indigo accent.
+   ============================================================================ */
+
+/* Strip harsh boxy inline offset shadows across all legacy components */
+[style*="box-shadow: 3px 3px 0"],
+[style*="box-shadow: 4px 4px 0"],
+[style*="box-shadow: 6px 6px 0"],
+[style*="box-shadow: 8px 8px 0"],
+[style*="box-shadow:3px 3px 0"],
+[style*="box-shadow:4px 4px 0"],
+[style*="box-shadow:6px 6px 0"],
+[style*="box-shadow:8px 8px 0"] {
+  box-shadow: var(--wp-card-shadow) !important;
+  border-radius: 12px;
+}
+
+/* Normalize thick 2px/3px black borders into crisp 1px hairlines */
+.border-\[\#171717\],
+.border-neutral-300,
+.border-neutral-400 {
+  border-color: var(--wp-border) !important;
+}
+
+.border-2,
+.border-\[3px\] {
+  border-width: 1px !important;
+}
+.border-b-2,
+.border-b-\[3px\] {
+  border-bottom-width: 1px !important;
+}
+.border-t-2,
+.border-t-\[3px\] {
+  border-top-width: 1px !important;
+}
+.border-l-2 {
+  border-left-width: 1px !important;
+}
+
+/* Clean neutral surface mapping */
+.bg-\[\#fffdf5\] {
+  background-color: var(--wp-canvas) !important;
+  color: var(--wp-text);
+}
+
+.bg-white {
+  background-color: var(--wp-surface) !important;
+  color: var(--wp-text);
+}
+
+.bg-neutral-50,
+.bg-neutral-100,
+.bg-neutral-200 {
+  background-color: var(--wp-surface-hover) !important;
+  color: var(--wp-text);
+}
+
+.hover\:bg-neutral-100:hover,
+.hover\:bg-\[\#fffdf5\]:hover {
+  background-color: var(--wp-surface-hover) !important;
+}
+
+/* Crisp typography hierarchy */
+.text-\[\#171717\],
+.text-neutral-900,
+.text-neutral-800 {
+  color: var(--wp-text) !important;
+}
+
+.text-neutral-700,
+.text-neutral-600,
+.text-neutral-500 {
+  color: var(--wp-text-muted) !important;
+}
+
+/* Divider overrides for Tailwind v4 */
+.divide-neutral-300 > :not(:last-child),
+.divide-neutral-200 > :not(:last-child) {
+  border-color: var(--wp-border) !important;
+}
+
+/* Primary Indigo remap for legacy active/CTA yellow tokens */
+.bg-\[\#ffdf38\] {
+  background-color: var(--wp-accent-soft) !important;
+  border-color: var(--wp-accent-border) !important;
+  color: var(--wp-accent) !important;
+}
+
+/* Auto-matched / highlighted secondary purple → subtle translucent Indigo */
+.bg-\[\#c4adff\] {
+  background-color: var(--wp-accent-soft) !important;
+  border-color: var(--wp-accent-border) !important;
+  color: var(--wp-text) !important;
+}
+
+/* Hero headline highlight — crisp Indigo accent text, zero loud sticker box */
+h1 span.bg-\[\#c4adff\] {
+  background: transparent !important;
+  border: none !important;
+  color: var(--wp-accent) !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Showcase cards → clean monochrome cards with subtle Indigo eyebrow */
+.wp-card.bg-\[\#c4adff\],
+.wp-card.bg-\[\#ceff75\],
+.wp-card.bg-\[\#ff8d63\] {
+  background: var(--wp-surface) !important;
+  border: 1px solid var(--wp-border) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--wp-card-shadow) !important;
+  color: var(--wp-text) !important;
+}
+.wp-card.bg-\[\#c4adff\]:hover,
+.wp-card.bg-\[\#ceff75\]:hover,
+.wp-card.bg-\[\#ff8d63\]:hover {
+  border-color: var(--wp-border-strong) !important;
+  background: var(--wp-surface-hover) !important;
+}
+.wp-card.bg-\[\#c4adff\] p:first-child,
+.wp-card.bg-\[\#ceff75\] p:first-child,
+.wp-card.bg-\[\#ff8d63\] p:first-child {
+  color: var(--wp-accent) !important;
+}
+
+/* Semantic Status Colors — Emerald (done/exact), Amber (warning/pending), Rose (error) */
+.bg-\[\#ceff75\] {
+  background-color: var(--wp-emerald-soft) !important;
+  border-color: var(--wp-emerald-border) !important;
+  color: var(--wp-emerald-text) !important;
+}
+
+.bg-\[\#ff8d63\] {
+  background-color: var(--wp-rose-soft) !important;
+  border-color: var(--wp-rose-border) !important;
+  color: var(--wp-rose-text) !important;
+}
+
+.bg-\[\#ffdf38\]\/40,
+.bg-\[\#ffdf38\]\/55,
+.bg-\[\#ffdf38\]\/70 {
+  background-color: var(--wp-amber-soft) !important;
+  border-color: var(--wp-amber-border) !important;
+  color: var(--wp-amber-text) !important;
+}
+
+.bg-\[\#c4adff\]\/35,
+.bg-\[\#c4adff\]\/50 {
+  background-color: var(--wp-accent-soft) !important;
+  border-color: var(--wp-accent-border) !important;
+  color: var(--wp-text) !important;
+}
+
+.bg-\[\#ceff75\]\/45,
+.bg-\[\#ceff75\]\/50,
+.bg-\[\#ceff75\]\/55 {
+  background-color: var(--wp-emerald-soft) !important;
+  border-color: var(--wp-emerald-border) !important;
+  color: var(--wp-emerald-text) !important;
+}
+
+.hover\:bg-\[\#ffdf38\]:hover,
+.hover\:bg-\[\#ceff75\]:hover,
+.hover\:bg-\[\#c4adff\]:hover {
+  background-color: var(--wp-surface-hover) !important;
+  color: var(--wp-text) !important;
+}
+
+.hover\:bg-\[\#ff8d63\]:hover {
+  background-color: var(--wp-rose-soft) !important;
+  color: var(--wp-rose-text) !important;
+}
+
+/* Dark header strips (ExecutionTracker, banners) → restrained elevated zinc */
+.bg-\[\#171717\] {
+  background-color: var(--wp-surface-sunken) !important;
+  color: var(--wp-text) !important;
+}
+
+.bg-\[\#171717\] .text-\[\#ffdf38\] {
+  color: var(--wp-text) !important;
+}
+
+.bg-\[\#171717\]\/45 {
+  background-color: var(--wp-backdrop) !important;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Floating feedback pill */
+.wp-fab-feedback {
+  background: var(--wp-surface) !important;
+  border: 1px solid var(--wp-border) !important;
+  border-radius: 999px !important;
+  color: var(--wp-text) !important;
+  box-shadow: var(--wp-glass-shadow) !important;
+}
+.wp-fab-feedback:hover {
+  background: var(--wp-surface-hover) !important;
+  border-color: var(--wp-border-strong) !important;
+}
+
+/* Modal dialogs → crisp rounded-xl on desktop, native bottom sheet on mobile */
+[role="dialog"] > div {
+  border-radius: 14px;
+  border: 1px solid var(--wp-border);
+  box-shadow: var(--wp-glass-shadow);
+}
+
+/* Ensure header WP brand mark looks sharp & iconic in Indigo */
+header .wp-brand-mark {
+  background: var(--wp-accent) !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 8px !important;
+}
+
+/* ============================================================================
+   MOBILE & NATIVE TOUCH ERGONOMICS (<768px / <640px)
+   ============================================================================ */
+@media (max-width: 767px) {
+  /* Prevent iOS Safari auto-zoom on input focus */
+  input[type="text"],
+  input[type="password"],
+  input[type="email"],
+  input[type="number"],
+  input[type="search"],
+  input[type="url"],
   textarea,
   select,
   .wp-input {
@@ -534,41 +647,25 @@ body {
   }
 }
 
-/* Apple vibrancy styling for mobile bottom tab bar in dark mode */
-html[data-theme="dark"] .wp-mobile-nav {
-  background: rgba(22, 22, 24, 0.84) !important;
-  backdrop-filter: saturate(180%) blur(24px);
-  -webkit-backdrop-filter: saturate(180%) blur(24px);
-  border-top: 1px solid var(--am-hairline) !important;
-}
-
-html[data-theme="dark"] .wp-mobile-nav button.bg-\[\#ffdf38\] {
-  background: transparent !important;
-  color: var(--am-red) !important;
-  border-color: transparent !important;
-}
-
-html[data-theme="dark"] .wp-mobile-nav button:not(.bg-\[\#ffdf38\]) {
-  color: var(--am-text-secondary) !important;
-}
-
-/* Mobile bottom-sheet polish for modals in dark mode */
 @media (max-width: 639px) {
-  html[data-theme="dark"] [role="dialog"] > div {
+  [role="dialog"] > div.wp-bottom-sheet {
     border-bottom-left-radius: 0 !important;
     border-bottom-right-radius: 0 !important;
+    border-top-left-radius: 16px !important;
+    border-top-right-radius: 16px !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-bottom: none !important;
   }
 }
 
-/* Floating Suggestions pill styling in Apple Music dark mode */
-html[data-theme="dark"] .wp-fab-feedback {
-  background: var(--am-red) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  border-radius: 999px !important;
-  color: #ffffff !important;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
-}
-
-html[data-theme="dark"] .wp-fab-feedback:hover {
-  background: var(--am-red-hover) !important;
+@media (prefers-reduced-motion: reduce) {
+  .wp-btn,
+  .wp-card,
+  .wp-card-sm,
+  .wp-skeleton {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
 }

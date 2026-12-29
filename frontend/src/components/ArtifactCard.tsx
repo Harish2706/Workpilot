@@ -79,29 +79,26 @@ export function ArtifactCard({ artifact, onChain }: ArtifactCardProps) {
   }
 
   return (
-    <div
-      className="space-y-2.5 border-2 border-[#171717] bg-white px-3.5 py-3"
-      style={{ boxShadow: '3px 3px 0 #171717' }}
-    >
+    <div className="wp-card-sm space-y-2.5 px-4 py-3.5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate text-sm font-bold">{artifact.fileName}</span>
+            <span className="truncate text-sm font-semibold text-[var(--wp-text)]">{artifact.fileName}</span>
             {artifact.isFinal && (
-              <span className="font-mono-wp border-2 border-[#171717] bg-[#ffdf38] px-1.5 py-0.5 text-[10px] font-bold uppercase">
+              <span className="wp-badge-indigo font-mono-wp px-2 py-0.5 text-[10px] font-medium uppercase">
                 Final
               </span>
             )}
             <span
-              className={`font-mono-wp border-2 border-[#171717] px-1.5 py-0.5 text-[10px] font-bold uppercase ${
-                artifact.validationStatus === 'PASSED' ? 'bg-[#ceff75]' : 'bg-[#ff8d63]'
+              className={`font-mono-wp px-2 py-0.5 text-[10px] font-medium uppercase ${
+                artifact.validationStatus === 'PASSED' ? 'wp-badge-emerald' : 'wp-badge-rose'
               }`}
             >
               {artifact.validationStatus}
             </span>
           </div>
-          <p className="font-mono-wp mt-1 text-[11px] text-neutral-600">{details.join(' · ')}</p>
-          {error && <p className="font-mono-wp mt-1 text-[11px] font-bold text-red-700">{error}</p>}
+          <p className="font-mono-wp mt-1 text-[11px] text-[var(--wp-text-muted)]">{details.join(' · ')}</p>
+          {error && <p className="font-mono-wp mt-1 text-[11px] font-medium text-[var(--wp-rose-text)]">{error}</p>}
         </div>
 
         <div className="flex flex-wrap gap-2">

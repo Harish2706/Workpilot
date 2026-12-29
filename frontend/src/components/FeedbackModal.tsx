@@ -73,22 +73,22 @@ export function FeedbackModal({ open, onClose }: FeedbackModalProps) {
       aria-modal="true"
       aria-labelledby="feedback-modal-title"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#171717]/45 p-0 sm:items-center sm:p-4"
+      className="wp-sheet-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md border-[3px] border-[#171717] bg-[#fffdf5] p-5 pb-7 sm:p-6"
+        className="wp-bottom-sheet w-full max-w-md rounded-t-2xl border border-[var(--wp-border)] bg-[var(--wp-surface)] p-5 pb-7 sm:rounded-xl sm:p-6"
         style={{
-          boxShadow: '6px 6px 0 #171717',
           paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))',
         }}
       >
+        <div aria-hidden="true" className="mx-auto mb-3 h-1 w-9 rounded-full bg-[var(--wp-border-strong)] sm:hidden" />
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id="feedback-modal-title" className="text-xl font-bold tracking-tight">
+            <h2 id="feedback-modal-title" className="text-lg font-semibold tracking-tight">
               Suggestions &amp; Comments
             </h2>
-            <p className="mt-1 text-xs text-neutral-600">
+            <p className="mt-1 text-xs text-[var(--wp-text-muted)]">
               Private feedback — only visible to the developer.
             </p>
           </div>
@@ -96,7 +96,7 @@ export function FeedbackModal({ open, onClose }: FeedbackModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close suggestions dialog"
-            className="grid h-9 w-9 shrink-0 place-items-center border-2 border-[#171717] bg-white text-sm font-bold hover:bg-neutral-100"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--wp-border)] bg-[var(--wp-surface)] text-sm text-[var(--wp-text-muted)] transition active:scale-[0.96] hover:bg-[var(--wp-surface-hover)] hover:text-[var(--wp-text)]"
           >
             ×
           </button>

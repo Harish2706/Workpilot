@@ -77,26 +77,28 @@ export function StudioPage({
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold tracking-tight">Studio</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Studio</h1>
 
-        <div className="flex flex-wrap border-2 border-[#171717] bg-white">
+        <div className="flex max-w-full overflow-x-auto rounded-xl border border-[var(--wp-border)] bg-[var(--wp-surface)] p-1">
           {(
             [
               ['edit', 'PDF & Image'],
               ['scan', 'Scan to PDF'],
-              ['resizer', 'Photo / Sign Resizer'],
+              ['resizer', 'Photo / Sign'],
               ['sign', 'Sign PDF'],
-              ['doc', 'Edit Word / PDF'],
+              ['doc', 'Edit Doc'],
             ] as [StudioMode, string][]
-          ).map(([id, label], idx) => (
+          ).map(([id, label]) => (
             <button
               key={id}
               type="button"
               onClick={() => setMode(id)}
-              className={`px-3 py-2 text-xs font-bold transition sm:px-4 ${
-                idx > 0 ? 'border-l-2 border-[#171717]' : ''
-              } ${mode === id ? 'bg-[#ffdf38]' : 'hover:bg-neutral-100'}`}
+              className={`min-h-[38px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition active:scale-[0.98] sm:min-h-[34px] sm:px-3.5 ${
+                mode === id
+                  ? 'bg-[var(--wp-accent-soft)] text-[var(--wp-accent)]'
+                  : 'text-[var(--wp-text-muted)] hover:bg-[var(--wp-surface-hover)] hover:text-[var(--wp-text)]'
+              }`}
             >
               {label}
             </button>

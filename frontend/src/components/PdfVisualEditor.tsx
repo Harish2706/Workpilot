@@ -323,8 +323,11 @@ export function PdfVisualEditor({ initialFile, onClose }: PdfVisualEditorProps) 
       )}
 
       {loading ? (
-        <div className="py-16 text-center text-sm font-bold text-neutral-600">
-          Rendering PDF pages…
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+          <div className="wp-skeleton aspect-[3/4]" />
+          <div className="wp-skeleton aspect-[3/4]" />
+          <div className="wp-skeleton aspect-[3/4]" />
+          <div className="wp-skeleton aspect-[3/4]" />
         </div>
       ) : (
         <div className={`grid gap-4 ${GRID_CLASSES[gridSize]}`}>
@@ -444,67 +447,85 @@ export function PdfVisualEditor({ initialFile, onClose }: PdfVisualEditorProps) 
         </button>
       </div>
 
-      {/* Full-size zoomable page preview modal */}
+      {/* Full-size zoomable page preview modal with Apple-style floating glass toolbar */}
       {activePreview && previewIdx !== null && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label={`Preview page ${previewIdx + 1}`}
           onClick={() => setPreviewIdx(null)}
-          className="fixed inset-0 z-50 flex flex-col bg-[#171717]/80 p-4"
+          className="wp-sheet-backdrop fixed inset-0 z-50 flex flex-col p-3 sm:p-5"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 border-2 border-[#171717] bg-[#fffdf5] px-4 py-2.5"
+            className="mx-auto flex w-full max-w-5xl flex-1 items-start justify-center overflow-auto rounded-2xl border border-[var(--wp-border)] bg-[var(--wp-surface-sunken)] p-4 pb-24 sm:p-6"
           >
-            <div className="flex items-center gap-2">
+            {renderingPreview && (
+              <span className="wp-glass-toolbar font-mono-wp fixed top-6 z-10 rounded-full px-3 py-1 text-[11px] font-medium text-[var(--wp-text)]">
+                Rendering crisp view…
+              </span>
+            )}
+            <canvas
+              ref={previewCanvasRef}
+              className="rounded-md bg-white shadow-xl"
+            />
+          </div>
+
+          {/* Floating glass action pill (thumb-zone friendly on mobile) */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="wp-glass-toolbar safe-bottom fixed inset-x-3 bottom-3 mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-2 sm:inset-x-auto sm:bottom-6 sm:rounded-full sm:px-4"
+          >
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 disabled={previewIdx === 0}
                 onClick={() => setPreviewIdx((i) => (i !== null && i > 0 ? i - 1 : i))}
-                className="border-2 border-[#171717] bg-white px-2.5 py-1 text-xs font-bold hover:bg-neutral-100 disabled:opacity-35"
+                className="min-h-[38px] rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-3 text-xs font-medium transition active:scale-[0.96] disabled:opacity-35"
               >
                 ← Prev
               </button>
-              <span className="font-mono-wp px-2 text-xs font-bold">
-                Page {previewIdx + 1} / {pages.length}
+              <span className="font-mono-wp px-1.5 text-xs font-medium text-[var(--wp-text)]">
+                {previewIdx + 1} / {pages.length}
               </span>
               <button
                 type="button"
                 disabled={previewIdx === pages.length - 1}
                 onClick={() => setPreviewIdx((i) => (i !== null && i < pages.length - 1 ? i + 1 : i))}
-                className="border-2 border-[#171717] bg-white px-2.5 py-1 text-xs font-bold hover:bg-neutral-100 disabled:opacity-35"
+                className="min-h-[38px] rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-3 text-xs font-medium transition active:scale-[0.96] disabled:opacity-35"
               >
                 Next →
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.max(0.75, +(z - 0.25).toFixed(2)))}
-                className="border-2 border-[#171717] bg-white px-2.5 py-1 text-xs font-bold hover:bg-neutral-100"
+                className="min-h-[38px] min-w-[38px] rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] text-sm font-medium transition active:scale-[0.96]"
+                aria-label="Zoom out"
               >
                 −
               </button>
               <button
                 type="button"
                 onClick={() => setZoom(1.25)}
-                className="font-mono-wp border-2 border-[#171717] bg-white px-2 py-1 text-xs font-bold"
+                className="font-mono-wp min-h-[38px] rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-2.5 text-[11px] font-medium"
               >
                 {Math.round(zoom * 100)}%
               </button>
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.min(2.75, +(z + 0.25).toFixed(2)))}
-                className="border-2 border-[#171717] bg-white px-2.5 py-1 text-xs font-bold hover:bg-neutral-100"
+                className="min-h-[38px] min-w-[38px] rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] text-sm font-medium transition active:scale-[0.96]"
+                aria-label="Zoom in"
               >
                 +
               </button>
               <button
                 type="button"
                 onClick={() => rotatePage(activePreview.uid)}
-                className="border-2 border-[#171717] bg-white px-2.5 py-1 text-xs font-bold hover:bg-[#ffdf38]"
+                className="min-h-[38px] rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-3 text-xs font-medium transition active:scale-[0.96]"
               >
                 ↻ Rotate
               </button>
@@ -512,33 +533,18 @@ export function PdfVisualEditor({ initialFile, onClose }: PdfVisualEditorProps) 
                 type="button"
                 disabled={pages.length <= 1}
                 onClick={() => deletePage(activePreview.uid)}
-                className="border-2 border-[#171717] bg-white px-2.5 py-1 text-xs font-bold hover:bg-[#ff8d63] disabled:opacity-35"
+                className="min-h-[38px] rounded-full border border-[var(--wp-rose-border)] bg-[var(--wp-rose-soft)] px-3 text-xs font-medium text-[var(--wp-rose-text)] transition active:scale-[0.96] disabled:opacity-35"
               >
                 Delete
               </button>
               <button
                 type="button"
                 onClick={() => setPreviewIdx(null)}
-                className="border-2 border-[#171717] bg-[#171717] px-3 py-1 text-xs font-bold text-[#ffdf38]"
+                className="min-h-[38px] rounded-full bg-[var(--wp-accent)] px-3.5 text-xs font-medium text-white transition active:scale-[0.96] hover:bg-[var(--wp-accent-hover)]"
               >
-                Close
+                Done
               </button>
             </div>
-          </div>
-
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="mx-auto mt-3 flex w-full max-w-5xl flex-1 items-start justify-center overflow-auto border-2 border-[#171717] bg-neutral-800/80 p-6"
-          >
-            {renderingPreview && (
-              <span className="font-mono-wp fixed bottom-8 border-2 border-[#171717] bg-[#ffdf38] px-3 py-1 text-xs font-bold">
-                Rendering crisp view…
-              </span>
-            )}
-            <canvas
-              ref={previewCanvasRef}
-              className="bg-white shadow-2xl"
-            />
           </div>
         </div>
       )}

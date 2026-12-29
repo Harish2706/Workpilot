@@ -68,43 +68,44 @@ export function WorkflowPreview({
 
   return (
     <div className="wp-card overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 border-b-[3px] border-[#171717] bg-[#c4adff] px-4 py-2.5">
-        <span className="font-mono-wp text-[11px] font-bold uppercase">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--wp-border)] bg-[var(--wp-surface-sunken)] px-5 py-3">
+        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--wp-accent)]" />
+        <span className="font-mono-wp text-[11px] font-semibold uppercase tracking-wide text-[var(--wp-text)]">
           Review Plan · {nodes.length} step{nodes.length === 1 ? '' : 's'}
         </span>
         {budget && (
           <span
-            className="font-mono-wp border border-[#171717] bg-white px-1.5 py-0.5 text-[10px] font-bold"
+            className="font-mono-wp rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--wp-text-muted)]"
             title={budget.advice}
           >
             ~{budget.estimatedPeakMb} MB · {(budget.estimatedDurationMs / 1000).toFixed(1)}s
           </span>
         )}
         {typeof plan.confidence === 'number' && (
-          <span className="font-mono-wp ml-auto border border-[#171717] bg-white px-1.5 py-0.5 text-[10px] font-bold">
+          <span className="wp-badge-indigo font-mono-wp ml-auto px-2 py-0.5 text-[10px] font-medium">
             {Math.round(plan.confidence * 100)}% match
           </span>
         )}
       </div>
 
-      <div className="space-y-4 p-5">
+      <div className="space-y-4 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xl font-bold tracking-tight">{plan.title}</h3>
+          <h3 className="text-lg font-semibold tracking-tight">{plan.title}</h3>
           <div className="flex items-center gap-1.5">
             {nodes.length > 1 && (
               <button
                 type="button"
                 onClick={undoLastStep}
-                className="font-mono-wp border border-[#171717] bg-white px-2.5 py-1 text-[10px] font-bold hover:bg-[#ffdf38]"
+                className="font-mono-wp rounded-md border border-[var(--wp-border)] bg-[var(--wp-surface)] px-2.5 py-1 text-[10px] font-medium text-[var(--wp-text-muted)] transition hover:bg-[var(--wp-surface-hover)] hover:text-[var(--wp-text)]"
               >
-                ↶ Undo last step
+                ↶ Undo step
               </button>
             )}
             {removedStack.length > 0 && (
               <button
                 type="button"
                 onClick={restoreLastStep}
-                className="font-mono-wp border border-[#171717] bg-[#ceff75] px-2.5 py-1 text-[10px] font-bold"
+                className="wp-badge-emerald font-mono-wp px-2.5 py-1 text-[10px] font-medium"
               >
                 Restore step
               </button>
@@ -112,7 +113,7 @@ export function WorkflowPreview({
           </div>
         </div>
 
-        {/* Compact editable step pills */}
+        {/* Flat hairline vertical DAG timeline nodes */}
         <ol className="space-y-2">
           {nodes.map((node, index) => {
             const isEditing = editingNodeId === node.id;
@@ -126,16 +127,16 @@ export function WorkflowPreview({
             return (
               <li
                 key={node.id}
-                className="space-y-2 border-2 border-[#171717] bg-[#fffdf5] px-3 py-2.5"
+                className="space-y-2 rounded-lg border border-[var(--wp-border)] bg-[var(--wp-canvas)] px-3.5 py-2.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                    <span className="font-mono-wp flex h-6 w-6 shrink-0 items-center justify-center border-2 border-[#171717] bg-[#ffdf38] text-xs font-bold">
+                    <span className="wp-badge-indigo font-mono-wp flex h-6 w-6 shrink-0 items-center justify-center text-[11px] font-semibold">
                       {index + 1}
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm font-bold">{node.label}</p>
-                      <span className="font-mono-wp text-[10px] text-neutral-500">{node.tool}</span>
+                      <p className="text-sm font-medium text-[var(--wp-text)]">{node.label}</p>
+                      <span className="font-mono-wp text-[10px] text-[var(--wp-text-muted)]">{node.tool}</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5">

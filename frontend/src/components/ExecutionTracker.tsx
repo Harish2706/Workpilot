@@ -11,12 +11,12 @@ interface ExecutionTrackerProps {
   onStartNewTask?: () => void;
 }
 
-const STEP_STYLE: Record<StepStatus, { bg: string; badge: string }> = {
-  PENDING: { bg: 'bg-white', badge: 'Pending' },
-  RUNNING: { bg: 'bg-[#ffdf38]', badge: 'Running' },
-  COMPLETED: { bg: 'bg-[#ceff75]', badge: 'Done' },
-  FAILED: { bg: 'bg-[#ff8d63]', badge: 'Failed' },
-  SKIPPED: { bg: 'bg-neutral-200', badge: 'Skipped' },
+const STEP_STYLE: Record<StepStatus, { dot: string; pill: string; badge: string }> = {
+  PENDING: { dot: 'bg-[#A1A1AA]', pill: 'border border-[var(--wp-border)] bg-[var(--wp-surface-hover)] text-[var(--wp-text-muted)]', badge: 'Pending' },
+  RUNNING: { dot: 'bg-[#F59E0B] animate-pulse', pill: 'wp-badge-amber', badge: 'Running' },
+  COMPLETED: { dot: 'bg-[#10B981]', pill: 'wp-badge-emerald', badge: 'Done' },
+  FAILED: { dot: 'bg-[#F43F5E]', pill: 'wp-badge-rose', badge: 'Failed' },
+  SKIPPED: { dot: 'bg-[#71717A]', pill: 'border border-[var(--wp-border)] bg-[var(--wp-surface-hover)] text-[var(--wp-text-muted)]', badge: 'Skipped' },
 };
 
 export function ExecutionTracker({
@@ -37,63 +37,79 @@ export function ExecutionTracker({
 
   return (
     <div className="wp-card overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 border-b-[3px] border-[#171717] bg-[#171717] px-4 py-2.5 text-[#ffdf38]">
-        <span className="font-mono-wp text-xs font-bold uppercase">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--wp-border)] bg-[var(--wp-surface-sunken)] px-5 py-3">
+        <span
+          aria-hidden="true"
+          className={`h-2 w-2 rounded-full ${
+            execution.status === 'COMPLETED'
+              ? 'bg-[#10B981]'
+              : execution.status === 'FAILED'
+                ? 'bg-[#F43F5E]'
+                : isActive
+                  ? 'animate-pulse bg-[#F59E0B]'
+                  : 'bg-[#71717A]'
+          }`}
+        />
+        <span className="font-mono-wp text-xs font-semibold uppercase tracking-wide text-[var(--wp-text)]">
           {execution.title} · {execution.status}
         </span>
         {execution.durationMs !== null && (
-          <span className="font-mono-wp ml-auto text-[11px]">{execution.durationMs} ms</span>
+          <span className="font-mono-wp ml-auto text-[11px] text-[var(--wp-text-muted)]">
+            {execution.durationMs} ms
+          </span>
         )}
       </div>
 
-      <div className="space-y-5 p-5">
+      <div className="space-y-5 p-5 sm:p-6">
         <div>
-          <div className="font-mono-wp flex justify-between text-xs font-bold uppercase">
+          <div className="font-mono-wp flex justify-between text-[11px] font-medium uppercase text-[var(--wp-text-muted)]">
             <span>Progress</span>
             <span>{pct}%</span>
           </div>
-          <div className="mt-2 h-4 border-2 border-[#171717] bg-white">
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--wp-surface-hover)]">
             <div
-              className="h-full bg-[#171717] transition-all duration-200"
+              className="h-full rounded-full bg-[var(--wp-accent)] transition-all duration-200"
               style={{ width: `${pct}%` }}
             />
           </div>
         </div>
 
-        <ul className="space-y-2.5">
+        <ul className="space-y-2">
           {execution.steps.map((step) => {
             const style = STEP_STYLE[step.status];
             return (
               <li
                 key={step.nodeId}
-                className={`border-2 border-[#171717] px-3 py-2.5 ${style.bg}`}
-                style={{ boxShadow: '3px 3px 0 #171717' }}
+                className="rounded-lg border border-[var(--wp-border)] bg-[var(--wp-canvas)] px-3.5 py-2.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono-wp border-2 border-[#171717] bg-white px-1.5 py-0.5 text-[10px] font-bold">
-                      {step.stepOrder}
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${style.dot}`} />
+                    <span className="font-mono-wp text-[11px] text-[var(--wp-text-muted)]">
+                      {step.stepOrder}.
                     </span>
-                    <span className="text-sm font-bold">{step.label || step.toolName}</span>
+                    <span className="truncate text-sm font-medium text-[var(--wp-text)]">
+                      {step.label || step.toolName}
+                    </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {step.output && Boolean((step.output as Record<string, unknown>).memoized) && (
-                      <span className="font-mono-wp border border-[#171717] bg-[#c4adff] px-1.5 py-0.5 text-[9px] font-bold uppercase">
+                      <span className="wp-badge-indigo font-mono-wp px-2 py-0.5 text-[10px] font-medium">
                         Cache Hit
                       </span>
                     )}
                     {step.output && Boolean((step.output as Record<string, unknown>).fallbackApplied) && (
-                      <span className="font-mono-wp border border-[#171717] bg-[#ffdf38] px-1.5 py-0.5 text-[9px] font-bold uppercase">
-                        Fallback Applied
+                      <span className="wp-badge-amber font-mono-wp px-2 py-0.5 text-[10px] font-medium">
+                        Fallback
                       </span>
                     )}
-                    <span className="font-mono-wp border-2 border-[#171717] bg-white px-1.5 py-0.5 text-[10px] font-bold uppercase">
+                    <span className={`font-mono-wp rounded-full px-2 py-0.5 text-[10px] font-medium ${style.pill}`}>
                       {style.badge}
                     </span>
                   </div>
                 </div>
                 {step.errorMessage && (
-                  <p className="font-mono-wp mt-1.5 text-xs text-[#171717]">{step.errorMessage}</p>
+                  <p className="font-mono-wp mt-1.5 text-xs text-[var(--wp-rose-text)]">{step.errorMessage}</p>
                 )}
               </li>
             );
@@ -101,7 +117,7 @@ export function ExecutionTracker({
         </ul>
 
         {execution.errorMessage && (
-          <div className="border-2 border-[#171717] bg-[#ff8d63] px-3 py-2 text-sm font-semibold">
+          <div className="rounded-lg border border-[var(--wp-rose-border)] bg-[var(--wp-rose-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--wp-rose-text)]">
             {execution.errorMessage}
           </div>
         )}

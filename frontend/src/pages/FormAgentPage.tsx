@@ -1272,18 +1272,23 @@ export function FormAgentPage({
               </pre>
             </div>
           ) : (
-            <div className="divide-y divide-neutral-200 border border-neutral-300">
+            <div className="divide-y divide-[var(--wp-border)] overflow-hidden rounded-xl border border-[var(--wp-border)] bg-[var(--wp-surface)]">
               {visibleSuggestions.length === 0 ? (
-                <p className="py-6 text-center text-sm text-neutral-500">
+                <p className="py-6 text-center text-sm text-[var(--wp-text-muted)]">
                   No fields match this filter.
                 </p>
               ) : (
                 visibleSuggestions.map((item) => {
                   const badge = confidenceBadge(item.confidence);
+                  const isAutoMatched =
+                    Boolean(item.value.trim()) &&
+                    (item.confidence === 'EXACT' || item.confidence === 'SUGGESTED');
                   return (
                     <div
                       key={item.id}
-                      className="grid gap-2 p-3 transition hover:bg-[#fffdf5] md:grid-cols-[210px_1fr_auto] md:items-center"
+                      className={`grid gap-2.5 p-3.5 transition md:grid-cols-[210px_1fr_auto] md:items-center ${
+                        isAutoMatched ? 'bg-indigo-500/[0.04]' : 'hover:bg-[var(--wp-surface-hover)]'
+                      }`}
                     >
                       <div className="min-w-0">
                         <input
@@ -1291,10 +1296,10 @@ export function FormAgentPage({
                           value={item.label}
                           onChange={(e) => updateSuggestionLabel(item.id, e.target.value)}
                           aria-label={`Field label for ${item.id}`}
-                          className="w-full bg-transparent text-xs font-bold focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#171717]"
+                          className="w-full border-none bg-transparent text-xs font-medium text-[var(--wp-text)] focus:bg-[var(--wp-surface)] focus:shadow-none focus:outline-none focus:ring-1 focus:ring-[#6366F1]"
                         />
                         <span
-                          className={`font-mono-wp mt-0.5 inline-block border border-[#171717] px-1.5 py-0 text-[9px] font-bold uppercase ${badge.bg}`}
+                          className={`font-mono-wp mt-1 inline-block rounded-full border px-2 py-0.5 text-[9px] font-medium uppercase ${badge.bg}`}
                         >
                           {badge.label}
                         </span>
@@ -1306,14 +1311,18 @@ export function FormAgentPage({
                         onChange={(e) => updateSuggestionValue(item.id, e.target.value)}
                         placeholder={item.isCheckbox ? 'Option 1, Option 2' : 'Type answer…'}
                         aria-label={`Answer for ${item.label}`}
-                        className="w-full border border-neutral-300 bg-white px-3 py-1.5 text-sm focus:border-[#171717] focus:outline-none"
+                        className={`w-full rounded-lg border px-3 py-2 text-sm text-[var(--wp-text)] transition focus:border-[#6366F1] focus:outline-none ${
+                          isAutoMatched
+                            ? 'border-indigo-500/40 bg-indigo-500/10'
+                            : 'border-[var(--wp-border)] bg-[var(--wp-surface)]'
+                        }`}
                       />
 
                       <button
                         type="button"
                         disabled={!item.value.trim()}
                         onClick={() => void copyText(item.value, item.id)}
-                        className="font-mono-wp border border-[#171717] bg-white px-3 py-1.5 text-[11px] font-bold hover:bg-[#ffdf38] disabled:opacity-40"
+                        className="font-mono-wp min-h-[40px] rounded-lg border border-[var(--wp-border)] bg-[var(--wp-surface)] px-3 py-1.5 text-[11px] font-medium text-[var(--wp-text)] transition active:scale-[0.98] hover:bg-[var(--wp-surface-hover)] disabled:opacity-40"
                       >
                         {copiedKey === item.id ? 'Copied' : 'Copy'}
                       </button>

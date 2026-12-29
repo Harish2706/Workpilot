@@ -33,13 +33,15 @@ const ToolkitPage = lazy(() => import('./pages/ToolkitPage').then((m) => ({ defa
 const WorkspacePage = lazy(() => import('./pages/WorkspacePage').then((m) => ({ default: m.WorkspacePage })));
 
 const TABS: { id: PaletteTab; label: string; shortLabel: string; icon: string }[] = [
-  { id: 'studio', label: 'Studio', shortLabel: 'Studio', icon: '✦' },
   { id: 'workspace', label: 'Workspace', shortLabel: 'Home', icon: '⌂' },
+  { id: 'studio', label: 'Studio', shortLabel: 'Studio', icon: '✦' },
   { id: 'toolkit', label: 'Tools', shortLabel: 'Tools', icon: '⊞' },
   { id: 'forms', label: 'Form Agent', shortLabel: 'Forms', icon: '▤' },
   { id: 'drop', label: 'Quick Drop', shortLabel: 'Drop', icon: '⇅' },
   { id: 'history', label: 'History', shortLabel: 'History', icon: '◷' },
 ];
+
+const MOBILE_TABS = TABS.filter((t) => t.id !== 'history');
 
 type ThemeMode = 'light' | 'dark';
 
@@ -113,11 +115,19 @@ export default function App() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [workspaceRefreshKey, setWorkspaceRefreshKey] = useState(0);
   const [apiState, setApiState] = useState<ApiHealthState>('warming');
-  const [theme, setTheme] = useState<ThemeMode>('dark');
+  const [theme, setTheme] = useState<ThemeMode>('light');
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 16);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
@@ -247,11 +257,18 @@ export default function App() {
 
   if (isOpsStatsRoute) {
     return (
-      <div className="min-h-screen">
+      <div className="min-h-dvh overflow-x-hidden">
         <Suspense
           fallback={
-            <div className="font-mono-wp mx-auto max-w-4xl px-6 py-12 text-xs font-bold uppercase text-neutral-600">
-              Loading stats…
+            <div className="mx-auto max-w-4xl space-y-4 px-4 py-10 sm:px-6">
+              <div className="wp-skeleton h-8 w-44" />
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="wp-skeleton h-20" />
+                <div className="wp-skeleton h-20" />
+                <div className="wp-skeleton h-20" />
+                <div className="wp-skeleton h-20" />
+              </div>
+              <div className="wp-skeleton h-52" />
             </div>
           }
         >
@@ -262,24 +279,28 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="border-b-2 border-[#171717] bg-[#fffdf5]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2.5 sm:gap-4 sm:px-6 sm:py-3">
+    <div className="flex min-h-dvh flex-col overflow-x-hidden">
+      <header
+        className={`wp-header safe-top sticky top-0 z-40 ${
+          scrolled ? 'wp-header-scrolled' : ''
+        }`}
+      >
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
           <button
             type="button"
             onClick={() => setTab('workspace')}
-            className="flex shrink-0 items-center gap-2 text-left"
+            className="flex shrink-0 items-center gap-2.5 text-left transition-transform duration-100 active:scale-[0.98]"
           >
             <span
               aria-hidden="true"
-              className="font-mono-wp grid h-8 w-8 place-items-center border-2 border-[#171717] bg-[#ffdf38] text-xs font-bold"
+              className="wp-brand-mark font-mono-wp grid h-7 w-7 place-items-center text-[11px] font-bold"
             >
               WP
             </span>
-            <span className="text-lg font-bold tracking-tight sm:text-xl">WorkPilot</span>
+            <span className="text-[15px] font-semibold tracking-tight sm:text-base">WorkPilot</span>
           </button>
 
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
+          <nav className="hidden items-center gap-0.5 md:flex" aria-label="Main navigation">
             {TABS.map((item) => {
               const active = tab === item.id;
               return (
@@ -290,10 +311,11 @@ export default function App() {
                     setTab(item.id);
                     if (item.id !== 'drop') setDropCode('');
                   }}
-                  className={`px-3 py-1.5 text-xs font-bold transition ${
+                  aria-current={active ? 'page' : undefined}
+                  className={`rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
                     active
-                      ? 'border-2 border-[#171717] bg-[#ffdf38]'
-                      : 'border-2 border-transparent text-neutral-700 hover:bg-neutral-100 hover:text-[#171717]'
+                      ? 'bg-[var(--wp-accent-soft)] text-[var(--wp-accent)]'
+                      : 'text-[var(--wp-text-muted)] hover:bg-[var(--wp-surface-hover)] hover:text-[var(--wp-text)]'
                   }`}
                 >
                   {item.label}
@@ -302,36 +324,28 @@ export default function App() {
             })}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => setFeedbackOpen(true)}
-              aria-label="Suggestions or comments"
-              title="Suggestions or comments"
-              className="font-mono-wp inline-flex min-h-[36px] items-center gap-1.5 border-2 border-[#171717] bg-white px-2.5 py-1 text-[11px] font-bold hover:bg-[#ffdf38] md:hidden"
-            >
-              <span aria-hidden="true">💬</span>
-            </button>
-
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
               title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-              className="font-mono-wp inline-flex min-h-[36px] items-center gap-1.5 border-2 border-[#171717] bg-white px-2.5 py-1 text-[11px] font-bold hover:bg-neutral-100"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--wp-border)] bg-[var(--wp-surface)] text-xs font-medium text-[var(--wp-text)] transition active:scale-[0.98] hover:bg-[var(--wp-surface-hover)] md:min-h-[34px] md:min-w-[34px] md:gap-1.5 md:px-2.5"
             >
-              <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
-              <span className="hidden sm:inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+              <span aria-hidden="true" className="text-sm leading-none">{theme === 'dark' ? '☀' : '☾'}</span>
+              <span className="hidden md:inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
-              aria-label="Search"
-              className="font-mono-wp inline-flex min-h-[36px] items-center gap-2 border-2 border-[#171717] bg-white px-2.5 py-1 text-[11px] font-bold hover:bg-neutral-100 sm:px-3"
+              aria-label="Search tools and commands"
+              className="hidden min-h-[34px] items-center gap-2 rounded-lg border border-[var(--wp-border)] bg-[var(--wp-surface)] px-2.5 text-xs font-medium text-[var(--wp-text-muted)] transition active:scale-[0.98] hover:bg-[var(--wp-surface-hover)] hover:text-[var(--wp-text)] sm:inline-flex"
             >
               <span>Search</span>
-              <kbd className="hidden text-[10px] text-neutral-500 sm:inline">⌘K</kbd>
+              <kbd className="font-mono-wp rounded border border-[var(--wp-border)] bg-[var(--wp-canvas)] px-1 py-0.5 text-[10px]">
+                ⌘K
+              </kbd>
             </button>
           </div>
         </div>
@@ -340,8 +354,17 @@ export default function App() {
       <main className="flex-1">
         <Suspense
           fallback={
-            <div className="font-mono-wp mx-auto max-w-6xl px-6 py-12 text-xs font-bold uppercase text-neutral-600">
-              Loading view…
+            <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-6">
+              <div className="space-y-2">
+                <div className="wp-skeleton h-8 w-52" />
+                <div className="wp-skeleton h-4 w-80 max-w-full" />
+              </div>
+              <div className="wp-skeleton h-48 w-full" />
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="wp-skeleton h-28" />
+                <div className="wp-skeleton h-28" />
+                <div className="wp-skeleton h-28" />
+              </div>
             </div>
           }
         >
@@ -403,47 +426,56 @@ export default function App() {
         />
       )}
 
-      <footer className="mb-16 border-t border-neutral-300 bg-[#fffdf5] md:mb-0">
-        <div className="font-mono-wp mx-auto max-w-6xl space-y-3 px-4 py-4 text-[11px] text-neutral-500 sm:px-6">
-          <nav aria-label="Popular tools" className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span className="font-bold uppercase tracking-wider text-neutral-600">Popular tools:</span>
+      <footer className="mb-20 border-t border-[var(--wp-border)] bg-[var(--wp-canvas)] md:mb-0">
+        <div className="mx-auto max-w-6xl space-y-3 px-4 py-5 text-[11px] text-[var(--wp-text-muted)] sm:px-6">
+          <nav aria-label="Popular tools" className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
+            <span className="font-mono-wp text-[10px] font-semibold uppercase tracking-wider text-[var(--wp-text-subtle)]">
+              Popular tools
+            </span>
             {SEO_ROUTES.map((route) => (
               <a
                 key={route.path}
                 href={route.path}
-                className="underline-offset-2 hover:underline hover:text-[#171717]"
+                className="transition-colors hover:text-[var(--wp-text)] hover:underline underline-offset-4"
               >
                 {route.heading.split(' (')[0]}
               </a>
             ))}
           </nav>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-300 pt-3">
-            <div className="flex items-center gap-3">
-              <span>WorkPilot</span>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--wp-border)] pt-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="font-medium text-[var(--wp-text)]">WorkPilot</span>
+              <button
+                type="button"
+                onClick={() => setTab('history')}
+                className="transition-colors hover:text-[var(--wp-text)] md:hidden"
+              >
+                History
+              </button>
               <button
                 type="button"
                 onClick={() => setFeedbackOpen(true)}
-                className="border border-[#171717] bg-white px-2.5 py-1 text-[11px] font-bold text-[#171717] hover:bg-[#ffdf38]"
+                className="rounded-md border border-[var(--wp-border)] bg-[var(--wp-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--wp-text)] transition hover:bg-[var(--wp-surface-hover)]"
               >
-                Suggestions / Comment
+                Suggestions
               </button>
               <button
                 type="button"
                 onClick={() => setPrivacyOpen(true)}
-                className="underline hover:text-[#171717]"
+                className="transition-colors hover:text-[var(--wp-text)]"
               >
                 Privacy
               </button>
             </div>
-            <span className="inline-flex items-center gap-1.5 text-[11px] text-neutral-500">
+            <span className="font-mono-wp inline-flex items-center gap-1.5 text-[11px] text-[var(--wp-text-muted)]">
               <span
                 aria-hidden="true"
                 className={`h-2 w-2 rounded-full ${
                   apiState === 'ready'
-                    ? 'bg-emerald-500'
+                    ? 'bg-[#10B981]'
                     : apiState === 'warming'
-                      ? 'animate-pulse bg-amber-400'
-                      : 'bg-neutral-400'
+                      ? 'animate-pulse bg-[#F59E0B]'
+                      : 'bg-[#71717A]'
                 }`}
               />
               <span>
@@ -458,13 +490,12 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Mobile app-like bottom tab bar */}
+      {/* Mobile native translucent bottom tab bar (5 core destinations) */}
       <nav
         aria-label="Mobile navigation"
-        className="wp-mobile-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t-2 border-[#171717] bg-[#fffdf5] md:hidden"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+        className="wp-mobile-nav safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 md:hidden"
       >
-        {TABS.map((item) => {
+        {MOBILE_TABS.map((item) => {
           const active = tab === item.id;
           return (
             <button
@@ -476,13 +507,13 @@ export default function App() {
                 window.scrollTo({ top: 0 });
               }}
               aria-current={active ? 'page' : undefined}
-              className={`flex min-h-[54px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-bold transition ${
+              className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-medium transition-colors active:scale-[0.96] ${
                 active
-                  ? 'bg-[#ffdf38] text-[#171717]'
-                  : 'text-neutral-600 hover:text-[#171717]'
+                  ? 'text-[var(--wp-accent)]'
+                  : 'text-[var(--wp-text-muted)]'
               }`}
             >
-              <span aria-hidden="true" className="text-sm leading-none">
+              <span aria-hidden="true" className="text-[17px] leading-none">
                 {item.icon}
               </span>
               <span className="truncate">{item.shortLabel}</span>
@@ -491,55 +522,53 @@ export default function App() {
         })}
       </nav>
 
-      {/* Highly visible, unobtrusive floating Suggestions pill on tablet/desktop */}
+      {/* Subtle desktop floating Suggestions pill */}
       <button
         type="button"
         onClick={() => setFeedbackOpen(true)}
         aria-label="Send suggestions or comments"
-        className="wp-fab-feedback fixed bottom-5 right-5 z-30 hidden items-center gap-2 border-2 border-[#171717] bg-[#ffdf38] px-4 py-2.5 text-xs font-bold text-[#171717] transition hover:-translate-y-0.5 md:inline-flex"
-        style={{ boxShadow: '4px 4px 0 #171717' }}
+        className="wp-fab-feedback fixed bottom-5 right-5 z-30 hidden items-center gap-2 px-3.5 py-2 text-xs font-medium transition active:scale-[0.98] md:inline-flex"
       >
         <span aria-hidden="true">💬</span>
-        <span>Suggestions</span>
+        <span>Feedback</span>
       </button>
 
-      {/* Smart Paste Image Quick Action Bar */}
+      {/* Smart Paste Image Quick Action Bar (Apple-style floating glass) */}
       {pastedImage && (
         <div
           role="dialog"
           aria-label="Clipboard image actions"
-          className="fixed inset-x-4 bottom-20 z-40 mx-auto max-w-2xl border-[3px] border-[#171717] bg-[#ffdf38] p-3 md:bottom-6"
-          style={{ boxShadow: '6px 6px 0 #171717' }}
+          className="wp-glass-toolbar fixed inset-x-4 bottom-20 z-40 mx-auto max-w-2xl rounded-2xl p-3 md:bottom-6"
         >
           <div className="flex flex-wrap items-center gap-3">
             <img
               src={pastedImage.previewUrl}
               alt="Pasted clipboard preview"
-              className="h-12 w-12 shrink-0 border-2 border-[#171717] bg-white object-cover"
+              className="h-12 w-12 shrink-0 rounded-lg border border-[var(--wp-border)] bg-white object-cover"
             />
             <div className="min-w-0 flex-1">
-              <p className="font-mono-wp text-[10px] font-bold uppercase tracking-wider">
+              <p className="font-mono-wp text-[10px] font-medium uppercase tracking-wider text-[var(--wp-text-muted)]">
                 Image pasted from clipboard
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 <button
                   type="button"
                   onClick={() => routePastedImageToStudio('scan')}
-                  className="font-mono-wp border-2 border-[#171717] bg-[#ceff75] px-2.5 py-1 text-[11px] font-bold hover:bg-white"
+                  className="wp-btn wp-btn-primary px-2.5 py-1 text-[11px]"
                 >
                   Scan to Clean PDF
                 </button>
                 <button
                   type="button"
                   onClick={() => routePastedImageToStudio('resizer')}
-                  className="font-mono-wp border-2 border-[#171717] bg-[#c4adff] px-2.5 py-1 text-[11px] font-bold hover:bg-white"
+                  className="wp-btn wp-btn-secondary px-2.5 py-1 text-[11px]"
                 >
-                  Portal Photo/Sign Resizer
+                  Photo/Sign Resizer
                 </button>
                 <button
                   type="button"
                   onClick={() => routePastedImageToStudio('edit')}
-                  className="font-mono-wp border-2 border-[#171717] bg-white px-2.5 py-1 text-[11px] font-bold hover:bg-neutral-100"
+                  className="wp-btn wp-btn-secondary px-2.5 py-1 text-[11px]"
                 >
                   Add to Studio
                 </button>
@@ -549,7 +578,7 @@ export default function App() {
               type="button"
               onClick={dismissPastedImage}
               aria-label="Dismiss pasted image bar"
-              className="font-mono-wp border-2 border-[#171717] bg-white px-2 py-1 text-xs font-bold hover:bg-[#ff8d63]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--wp-border)] bg-[var(--wp-surface)] text-sm text-[var(--wp-text-muted)] hover:bg-[var(--wp-surface-hover)] hover:text-[var(--wp-text)]"
             >
               ×
             </button>
@@ -557,12 +586,11 @@ export default function App() {
         </div>
       )}
 
-      {/* Subtle Smart Paste Toast */}
+      {/* Subtle Smart Paste Toast (floating glass pill) */}
       {smartPasteToast && (
         <div
           role="status"
-          className="font-mono-wp fixed right-4 top-16 z-40 border-2 border-[#171717] bg-[#ceff75] px-3 py-1.5 text-[11px] font-bold"
-          style={{ boxShadow: '3px 3px 0 #171717' }}
+          className="wp-glass-toolbar fixed right-4 top-16 z-40 rounded-full px-3.5 py-1.5 text-xs font-medium text-[var(--wp-text)]"
         >
           {smartPasteToast}
         </div>
