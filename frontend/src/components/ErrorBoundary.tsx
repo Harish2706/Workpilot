@@ -9,18 +9,32 @@ interface ErrorBoundaryState {
   isChunkError: boolean;
 }
 
+const CHUNK_RELOAD_KEY = 'wp_chunk_reload_at';
+
+function isChunkLoadError(error: Error): boolean {
+  const msg = error?.message ?? '';
+  return /chunk|dynamically imported module|loading css|failed to fetch dynamically/i.test(msg);
+}
+
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = { hasError: false, isChunkError: false };
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    const msg = error?.message ?? '';
-    const isChunkError =
-      /chunk|dynamically imported module|loading css|import\(/i.test(msg);
-    return { hasError: true, isChunkError };
+    return { hasError: true, isChunkError: isChunkLoadError(error) };
   }
 
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
-    // Keep console clean in production; user sees friendly recovery card.
+  componentDidCatch(error: Error, _info: ErrorInfo) {
+    // Auto-reload once on stale deploy chunk mismatch (never loops).
+    if (!isChunkLoadError(error)) return;
+    try {
+      const last = Number(window.sessionStorage.getItem(CHUNK_RELOAD_KEY) || '0');
+      if (Date.now() - last > 15000) {
+        window.sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+        window.location.reload();
+      }
+    } catch {
+      // sessionStorage unavailable; fall through to friendly recovery card.
+    }
   }
 
   render() {
@@ -28,22 +42,22 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return this.props.children;
     }
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#fffdf5] p-6 text-[#171717]">
-        <div
-          className="w-full max-w-md space-y-4 border-[3px] border-[#171717] bg-white p-6"
-          style={{ boxShadow: '6px 6px 0 #171717' }}
-        >
-          <span className="font-mono-wp inline-block border-2 border-[#171717] bg-[#ffdf38] px-2.5 py-0.5 text-[11px] font-bold uppercase">
-            {this.state.isChunkError ? 'Update Available' : 'Something went wrong'}
+      <div
+        data-nosnippet
+        className="flex min-h-dvh items-center justify-center bg-[var(--wp-canvas)] p-4 text-[var(--wp-text)]"
+      >
+        <div className="wp-card w-full max-w-md space-y-4 p-6">
+          <span className="wp-badge-indigo font-mono-wp inline-block px-2.5 py-0.5 text-[11px] font-medium uppercase">
+            {this.state.isChunkError ? 'Update Available' : 'Temporary Issue'}
           </span>
-          <h1 className="text-2xl font-bold tracking-tight">
+          <h2 className="text-xl font-semibold tracking-tight">
             {this.state.isChunkError
-              ? 'A new version of WorkPilot is live'
-              : 'This view ran into an unexpected hiccup'}
-          </h1>
-          <p className="text-sm text-neutral-700">
+              ? 'Loading the latest version'
+              : 'This view ran into a hiccup'}
+          </h2>
+          <p className="text-sm text-[var(--wp-text-muted)]">
             {this.state.isChunkError
-              ? 'Refresh the page to load the latest files cleanly.'
+              ? 'Please refresh to open the updated workspace.'
               : 'Your uploaded workspace files are safe. Refresh to continue.'}
           </p>
           <button
