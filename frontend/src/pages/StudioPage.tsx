@@ -180,7 +180,7 @@ export function StudioPage({
             )}
           </div>
         ) : (
-          <div className="wp-card p-6">
+          <div className="wp-card p-4 sm:p-6">
             {isPdf && <PdfVisualEditor initialFile={file} onClose={() => setFile(null)} />}
             {isImage && <ImageVisualEditor initialFile={file} onClose={() => setFile(null)} />}
           </div>
@@ -209,13 +209,13 @@ export function StudioPage({
       )}
 
       {mode === 'sign' && (
-        <div className="wp-card p-6">
+        <div className="wp-card p-4 sm:p-6">
           <SignatureStudio />
         </div>
       )}
 
       {mode === 'doc' && (
-        <div className="wp-card p-6">
+        <div className="wp-card p-4 sm:p-6">
           <DocxEditorModal />
         </div>
       )}

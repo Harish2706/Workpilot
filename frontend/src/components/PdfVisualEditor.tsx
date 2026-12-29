@@ -424,9 +424,9 @@ export function PdfVisualEditor({ initialFile, onClose }: PdfVisualEditorProps) 
       )}
 
       {/* Export bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#171717] pt-4">
-        <div className="flex items-center gap-2">
-          <label htmlFor="pdf-out-name" className="font-mono-wp text-xs font-bold uppercase text-neutral-600">
+      <div className="flex flex-col gap-3 border-t border-[var(--wp-border)] pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+          <label htmlFor="pdf-out-name" className="font-mono-wp shrink-0 text-xs font-medium uppercase text-[var(--wp-text-muted)]">
             Save as
           </label>
           <input
@@ -434,14 +434,14 @@ export function PdfVisualEditor({ initialFile, onClose }: PdfVisualEditorProps) 
             type="text"
             value={outName}
             onChange={(e) => setOutName(e.target.value)}
-            className="wp-input w-56 py-1.5 text-sm"
+            className="wp-input min-w-0 flex-1 py-1.5 text-sm sm:w-56 sm:flex-none"
           />
         </div>
         <button
           type="button"
           disabled={loading || exporting || pages.length === 0}
           onClick={() => void handleExport()}
-          className="wp-btn wp-btn-lime"
+          className="wp-btn wp-btn-lime w-full sm:w-auto"
         >
           {exporting ? 'Building PDF…' : 'Download PDF'}
         </button>

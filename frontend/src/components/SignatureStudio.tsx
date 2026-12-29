@@ -455,8 +455,8 @@ export function SignatureStudio() {
   };
 
       return (
-    <div className="grid gap-6 lg:grid-cols-[400px_1fr] lg:items-start">
-      <div className="space-y-4 border-2 border-[#171717] bg-white p-5">
+    <div className="grid gap-6 xl:grid-cols-[400px_1fr] xl:items-start">
+      <div className="min-w-0 space-y-4 border-2 border-[#171717] bg-white p-4 sm:p-5">
         <div className="space-y-2.5">
           <h2 className="text-lg font-bold">1. Create Signature</h2>
           <div className="grid grid-cols-3 border-2 border-[#171717] bg-[#fffdf5]">

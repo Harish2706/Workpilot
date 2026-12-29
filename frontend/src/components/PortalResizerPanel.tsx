@@ -409,16 +409,30 @@ export function PortalResizerPanel({
               fileInputRef.current?.click();
             }
           }}
-          className="cursor-pointer border-[3px] border-dashed border-[#171717] bg-[#fffdf5] p-10 text-center transition hover:bg-[#ffdf38]/25"
+          className="wp-drop-hero flex w-full cursor-pointer flex-col items-center px-5 py-9 text-center sm:px-8 sm:py-12"
         >
-          <p className="text-lg font-bold">Drop a photo or signature image</p>
-          <p className="font-mono-wp mt-1 text-xs text-neutral-600">JPG · PNG · WebP — or press Ctrl+V anywhere</p>
-          <span className="wp-btn wp-btn-primary mt-4 inline-flex">Choose Image</span>
+          <div aria-hidden="true" className="wp-drop-icon mb-4 grid h-14 w-14 place-items-center rounded-2xl text-xl">
+            ▣
+          </div>
+          <p className="text-xl font-bold tracking-tight">Drop a photo or signature image</p>
+          <p className="mt-1.5 text-xs text-[var(--wp-text-muted)]">JPG · PNG · WebP — exact KB caps, zero stretching</p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <span className="wp-btn wp-btn-primary inline-flex">Choose Image</span>
+            <span className="hidden items-center gap-1.5 text-xs text-[var(--wp-text-muted)] sm:flex">
+              <span>or paste</span>
+              <kbd className="wp-kbd">Ctrl</kbd>
+              <kbd className="wp-kbd">V</kbd>
+            </span>
+          </div>
+          <p className="mt-4 inline-flex items-center gap-1.5 text-[11px] text-[var(--wp-text-muted)]">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+            <span>Runs locally inside your browser</span>
+          </p>
         </div>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
           {/* Before / After Live Comparison */}
-          <div className="space-y-3">
+          <div className="min-w-0 space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="border-2 border-[#171717] bg-white p-3">
                 <div className="font-mono-wp flex items-center justify-between text-[10px] font-bold uppercase text-neutral-600">

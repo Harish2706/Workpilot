@@ -340,7 +340,7 @@ export function ProtectedTextPage({
   const canCreate = sendKind === 'text' ? content.trim().length > 0 && !textOverLimit : pickedFile !== null && !fileOverLimit;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-6 py-8">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Quick Drop</h1>
@@ -728,7 +728,7 @@ export function ProtectedTextPage({
       {mode === 'open' && (
         <div className="wp-card space-y-5 p-6">
           <div className="flex flex-wrap gap-3">
-            <div className="min-w-[200px] flex-1">
+            <div className="min-w-0 w-full flex-1 sm:min-w-[200px]">
               <label htmlFor="open-code" className="font-mono-wp block text-[11px] font-bold uppercase">
                 Retrieval code
               </label>

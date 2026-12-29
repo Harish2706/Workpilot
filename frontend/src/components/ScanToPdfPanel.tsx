@@ -478,17 +478,25 @@ export function ScanToPdfPanel({
               fileInputRef.current?.click();
             }
           }}
-          className="cursor-pointer border-[3px] border-dashed border-[#171717] bg-[#fffdf5] p-10 text-center transition hover:bg-[#ffdf38]/25"
+          className="wp-drop-hero flex w-full cursor-pointer flex-col items-center px-5 py-9 text-center sm:px-8 sm:py-12"
         >
-          <p className="text-lg font-bold">Snap a page or drop photos here</p>
-          <p className="font-mono-wp mt-1 text-xs text-neutral-600">
-            Supports multi-page notes, receipts, whiteboards, and ID copies.
+          <div aria-hidden="true" className="wp-drop-icon mb-4 grid h-14 w-14 place-items-center rounded-2xl text-xl">
+            ▤
+          </div>
+          <p className="text-xl font-bold tracking-tight">Snap a page or drop photos here</p>
+          <p className="mt-1.5 max-w-sm text-xs text-[var(--wp-text-muted)]">
+            Multi-page notes, receipts, whiteboards, and ID copies — auto-trimmed &amp; B&amp;W cleaned.
+          </p>
+          <span className="wp-btn wp-btn-primary mt-5 inline-flex">Choose Photos</span>
+          <p className="mt-4 inline-flex items-center gap-1.5 text-[11px] text-[var(--wp-text-muted)]">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+            <span>Processed privately on your device</span>
           </p>
         </div>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
+        <div className="grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
           {/* Preview */}
-          <div className="space-y-3">
+          <div className="min-w-0 space-y-3">
             <div className="grid min-h-[300px] place-items-center border-[3px] border-[#171717] bg-neutral-100 p-3">
               <img
                 src={activePage.previewUrl}

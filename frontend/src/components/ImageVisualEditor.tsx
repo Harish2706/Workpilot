@@ -206,10 +206,10 @@ export function ImageVisualEditor({ initialFile, onClose }: ImageVisualEditorPro
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_270px] lg:items-start">
+      <div className="grid gap-6 xl:grid-cols-[1fr_270px] xl:items-start">
         {/* Live Interactive Canvas */}
         <div
-          className="flex min-h-[340px] items-center justify-center overflow-hidden border-2 border-[#171717] p-4"
+          className="flex min-h-[300px] min-w-0 items-center justify-center overflow-hidden border-2 border-[#171717] p-4"
           style={{
             backgroundImage:
               'linear-gradient(45deg, #f1efe4 25%, transparent 25%), linear-gradient(-45deg, #f1efe4 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f1efe4 75%), linear-gradient(-45deg, transparent 75%, #f1efe4 75%)',

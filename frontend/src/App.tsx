@@ -332,12 +332,12 @@ export default function App() {
   const isLocalFirstTab = tab === 'studio' || tab === 'forms';
 
   return (
-    <div className="flex min-h-dvh overflow-x-hidden bg-[var(--wp-canvas)]">
-      {/* Desktop App-Shell Sidebar (collapsible, inspired by pro studio tools) */}
+    <div className="flex min-h-dvh w-full overflow-x-clip bg-[var(--wp-canvas)]">
+      {/* Desktop App-Shell Sidebar (shows at lg >=1024px so phones & tablets get full width) */}
       <aside
         aria-label="Workspace sidebar"
-        className={`wp-sidebar sticky top-0 hidden h-dvh shrink-0 flex-col md:flex ${
-          sidebarCollapsed ? 'w-[68px]' : 'w-[244px]'
+        className={`wp-sidebar sticky top-0 hidden h-dvh shrink-0 flex-col overflow-hidden lg:flex ${
+          sidebarCollapsed ? 'w-[68px]' : 'w-[240px]'
         }`}
       >
         {/* Brand + collapse toggle (stacked cleanly when collapsed — zero overlap) */}
@@ -415,7 +415,7 @@ export default function App() {
         </div>
 
         {/* Scrollable navigation rail */}
-        <div className="flex-1 overflow-y-auto px-2.5 py-1.5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-1.5">
           <nav className="space-y-0.5" aria-label="Main navigation">
             {TABS.map((item) => {
               const active = tab === item.id;
@@ -502,8 +502,8 @@ export default function App() {
           )}
         </div>
 
-        {/* Bottom sidebar utilities */}
-        <div className="space-y-2 border-t border-[var(--wp-border)] p-3">
+        {/* Bottom sidebar utilities (compact so Engine ready is never clipped) */}
+        <div className="shrink-0 space-y-1.5 border-t border-[var(--wp-border)] px-3 py-2.5">
           {!sidebarCollapsed ? (
             <>
               <button
@@ -565,19 +565,19 @@ export default function App() {
       </aside>
 
       {/* Right Main Column */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 w-full flex-1 flex-col">
         <header
           className={`wp-header safe-top sticky top-0 z-30 ${
             scrolled ? 'wp-header-scrolled' : ''
           }`}
         >
-          <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6">
-            {/* Mobile brand mark / Desktop breadcrumb */}
+          <div className="flex h-14 items-center justify-between gap-2 px-4 sm:px-6">
+            {/* Mobile/Tablet brand mark / Desktop breadcrumb */}
             <div className="flex min-w-0 items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setTab('workspace')}
-                className="flex shrink-0 items-center gap-2 text-left md:hidden"
+                className="flex shrink-0 items-center gap-2 text-left lg:hidden"
               >
                 <span
                   aria-hidden="true"
@@ -588,7 +588,7 @@ export default function App() {
                 <span className="text-[15px] font-semibold tracking-tight">WorkPilot</span>
               </button>
 
-              <div className="hidden items-center gap-2 text-xs md:flex">
+              <div className="hidden items-center gap-2 text-xs lg:flex">
                 {sidebarCollapsed && (
                   <button
                     type="button"
@@ -638,7 +638,7 @@ export default function App() {
                 type="button"
                 onClick={() => setPaletteOpen(true)}
                 aria-label="Search tools"
-                className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-[var(--wp-border)] bg-[var(--wp-surface)] text-sm text-[var(--wp-text-muted)] transition active:scale-[0.98] hover:bg-[var(--wp-surface-hover)] md:hidden"
+                className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-[var(--wp-border)] bg-[var(--wp-surface)] text-sm text-[var(--wp-text-muted)] transition active:scale-[0.98] hover:bg-[var(--wp-surface-hover)] lg:hidden"
               >
                 <span aria-hidden="true">⌕</span>
               </button>
@@ -646,7 +646,7 @@ export default function App() {
           </div>
         </header>
 
-        <main className="flex-1">
+        <main className="min-w-0 flex-1">
         <Suspense
           fallback={
             <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-6">
@@ -721,7 +721,7 @@ export default function App() {
         />
       )}
 
-      <footer className="mb-20 border-t border-[var(--wp-border)] bg-[var(--wp-canvas)] md:mb-0">
+      <footer className="mb-20 border-t border-[var(--wp-border)] bg-[var(--wp-canvas)] lg:mb-0">
         <div className="mx-auto max-w-6xl space-y-3 px-4 py-5 text-[11px] text-[var(--wp-text-muted)] sm:px-6">
           <nav aria-label="Popular tools" className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
             <span className="font-mono-wp text-[10px] font-semibold uppercase tracking-wider text-[var(--wp-text-subtle)]">
@@ -743,7 +743,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setTab('history')}
-                className="transition-colors hover:text-[var(--wp-text)] md:hidden"
+                className="transition-colors hover:text-[var(--wp-text)] lg:hidden"
               >
                 History
               </button>
@@ -785,10 +785,10 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Mobile native translucent bottom tab bar (5 core destinations) */}
+      {/* Mobile/Tablet native translucent bottom tab bar (5 core destinations) */}
       <nav
         aria-label="Mobile navigation"
-        className="wp-mobile-nav safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 md:hidden"
+        className="wp-mobile-nav safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 lg:hidden"
       >
         {MOBILE_TABS.map((item) => {
           const active = tab === item.id;

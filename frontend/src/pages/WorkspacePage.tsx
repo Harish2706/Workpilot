@@ -443,8 +443,8 @@ export function WorkspacePage({
   return (
     <div className="space-y-8">
       <section className="wp-grid-bg border-b border-[var(--wp-border)]">
-        <div className="mx-auto grid max-w-6xl gap-5 px-4 py-5 sm:gap-7 sm:px-6 sm:py-6 lg:grid-cols-[1.12fr_0.88fr] lg:items-start">
-          <div>
+        <div className="mx-auto grid w-full max-w-6xl gap-5 px-4 py-5 sm:gap-7 sm:px-6 sm:py-6 xl:grid-cols-[1.12fr_0.88fr] xl:items-start">
+          <div className="min-w-0">
             <span className="font-mono-wp inline-flex items-center gap-2 rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-2.5 py-0.5 text-[10px] font-medium text-[var(--wp-text-muted)]">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--wp-accent)]" />
               Zero login · Private · No watermarks
@@ -459,8 +459,8 @@ export function WorkspacePage({
               PDF, Word, Excel, PowerPoint, images, and forms — auto-converted and chained privately in seconds.
             </p>
 
-            {/* Quick-launch high-demand shortcuts (single-row scroll on mobile) */}
-            <div className="mt-3 flex gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+            {/* Quick-launch high-demand shortcuts (never overflow viewport) */}
+            <div className="mt-3 flex min-w-0 max-w-full flex-wrap gap-1.5">
               <a
                 href="/passport-photo-resizer"
                 className="shrink-0 rounded-full border border-[var(--wp-border)] bg-[var(--wp-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--wp-text)] transition hover:border-[var(--wp-accent)] hover:text-[var(--wp-accent-text)]"
@@ -496,7 +496,7 @@ export function WorkspacePage({
             )}
 
             {/* Highlighted AI Workflow Planner Composer Card — fits above the fold! */}
-            <div className="wp-ai-composer mt-4 overflow-hidden">
+            <div className="wp-ai-composer mt-4 w-full min-w-0 overflow-hidden">
               <div className="flex items-center justify-between gap-2 border-b border-[var(--wp-border)] bg-[var(--wp-surface-sunken)] px-3.5 py-2">
                 <label
                   htmlFor="task-prompt"
@@ -533,7 +533,7 @@ export function WorkspacePage({
                   className="w-full resize-y border-none bg-transparent text-base leading-snug text-[var(--wp-text)] placeholder:text-[var(--wp-text-subtle)] focus:shadow-none focus:outline-none sm:text-[14px]"
                 />
 
-                <div className="mt-2.5 flex gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+                <div className="mt-2.5 flex min-w-0 max-w-full flex-wrap gap-1.5">
                   {EXAMPLES.map((ex) => (
                     <button
                       key={ex}
@@ -581,7 +581,7 @@ export function WorkspacePage({
             </div>
           </div>
 
-          <div className="space-y-3">
+          <div className="min-w-0 space-y-3">
             <DropZone
               files={files}
               uploading={uploading}
