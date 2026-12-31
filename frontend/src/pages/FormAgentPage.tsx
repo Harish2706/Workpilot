@@ -725,7 +725,7 @@ export function FormAgentPage({
   }
 
   const shareUrl = dropResult
-    ? `${window.location.origin}/?tab=drop&code=${encodeURIComponent(dropResult.code)}`
+    ? `${window.location.origin}/d/${encodeURIComponent(dropResult.code)}`
     : '';
 
   function extractGoogleFormId(rawUrl: string): string | null {
@@ -1436,7 +1436,7 @@ export function FormAgentPage({
                 onClick={() => {
                   setRatingSent('up');
                   trackEvent('feedback_submitted', { rating: 5, source: 'form_agent_thumb' });
-                  void submitFeedback({ rating: 5, message: '[Form Agent] Helpful output', pageUrl: '/?tab=forms' }).catch(() => {});
+                  void submitFeedback({ rating: 5, message: '[Form Agent] Helpful output', pageUrl: '/forms' }).catch(() => {});
                 }}
                 className={`border border-neutral-300 px-2 py-1 text-xs ${ratingSent === 'up' ? 'bg-[#ceff75] border-[#171717]' : 'bg-white hover:bg-[#ceff75]'}`}
               >
@@ -1449,7 +1449,7 @@ export function FormAgentPage({
                 onClick={() => {
                   setRatingSent('down');
                   trackEvent('feedback_submitted', { rating: 2, source: 'form_agent_thumb' });
-                  void submitFeedback({ rating: 2, message: '[Form Agent] Wrong or missing output', pageUrl: '/?tab=forms' }).catch(() => {});
+                  void submitFeedback({ rating: 2, message: '[Form Agent] Wrong or missing output', pageUrl: '/forms' }).catch(() => {});
                 }}
                 className={`border border-neutral-300 px-2 py-1 text-xs ${ratingSent === 'down' ? 'bg-[#ff8d63] border-[#171717]' : 'bg-white hover:bg-[#ff8d63]'}`}
               >

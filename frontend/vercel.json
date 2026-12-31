@@ -1,4 +1,110 @@
 {
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "www.workpilotwp.in" }],
+      "destination": "https://workpilotwp.in/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "tab", "value": "studio" }],
+      "destination": "/studio",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "tab", "value": "forms" }],
+      "destination": "/forms",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "tab", "value": "toolkit" }],
+      "destination": "/toolkit",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "tab", "value": "drop" }],
+      "missing": [{ "type": "query", "key": "code" }],
+      "destination": "/drop",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "tab", "value": "history" }],
+      "destination": "/history",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "tool", "value": "studio" }],
+      "destination": "/studio",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "tool", "value": "resizer" }],
+      "destination": "/studio",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "tool", "value": "passport" }],
+      "destination": "/studio",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "tool", "value": "scan" }],
+      "destination": "/studio",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "tool", "value": "scanner" }],
+      "destination": "/studio",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "tool", "value": "forms" }],
+      "destination": "/forms",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "tool", "value": "form-agent" }],
+      "destination": "/forms",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "tool", "value": "toolkit" }],
+      "destination": "/toolkit",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "tool", "value": "tools" }],
+      "destination": "/toolkit",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "tool", "value": "drop" }],
+      "missing": [{ "type": "query", "key": "code" }],
+      "destination": "/drop",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "tool", "value": "history" }],
+      "destination": "/history",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/wp-metrics",

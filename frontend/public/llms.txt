@@ -1,12 +1,18 @@
 # WorkPilot
 
-> WorkPilot (https://workpilotwp.in) is a free, zero-login, privacy-first web workspace for PDF, image, document, spreadsheet, form-filling, and short-code file sharing tools.
+> WorkPilot (https://workpilotwp.in) is a free, zero-login, privacy-first web workspace for Google Form autofill and plain-English PDF, image, document, spreadsheet, and short-code file sharing tools.
 
-## Official Links
-- Website: https://workpilotwp.in/
-- Source Code: https://github.com/Harish2706/Workpilot
+## Core Pages
+- [Workspace](https://workpilotwp.in/): Plain-English AI workflow planner for PDFs, Word, Excel, PowerPoint, and images.
+- [Form Agent — Free Google Form Autofill from Resume](https://workpilotwp.in/forms): Extract details from your resume, match any public Google Form link automatically, review answers, and copy or autofill in one click. Free and zero login.
+- [WorkPilot Tools — Free PDF, Image, Excel & ZIP Utilities](https://workpilotwp.in/toolkit): Run everyday PDF, image, Excel, Word, PowerPoint, and ZIP tools free with zero login. Merge, compress, split, rotate, convert, and extract directly online.
+- [WorkPilot Studio — Edit, Scan, Resize & Sign PDFs](https://workpilotwp.in/studio): Rearrange and zoom PDF pages, scan photos to clean B&W PDFs, resize passport photos and signatures to exact KB limits, and sign PDFs locally in your browser.
+- [Quick Drop — Free 6-Digit File & Text Sharing](https://workpilotwp.in/drop): Send small files (up to 5 MB) or encrypted text snippets to any desktop or print shop using a 6-digit code, QR scan, and 15-min burn-after-read expiry.
 
-## Free Tools
+## Source Code
+- GitHub: https://github.com/Harish2706/Workpilot
+
+## Direct Tools
 - [Passport Photo Resizer (200×230 px, Under 50KB)](https://workpilotwp.in/passport-photo-resizer): Resize and compress passport photos to exact 200×230 px and under 50KB without stretching. Runs 100% locally in your browser with zero login or watermarks.
 - [Signature Resizer & White Background Cleaner (Under 20KB)](https://workpilotwp.in/signature-resizer): Clean paper background, darken ink, and resize your signature to 140×60 px under 20KB for exam and job portals. Private, instant, browser-only.
 - [Compress PDF to Under 200KB](https://workpilotwp.in/compress-pdf-to-200kb): Shrink any PDF to under 200KB for strict exam, scholarship, and government portal upload limits. Free, zero login, no watermark.

@@ -10,6 +10,75 @@ const publicDir = path.join(frontendDir, 'public');
 const routesPath = path.join(frontendDir, 'seo-routes.json');
 const BASE_URL = 'https://workpilotwp.in';
 
+// Canonical primary app routes listed in sitemap.xml (clean, final, 200-status URLs only).
+const PRIMARY_ROUTES = [
+  {
+    path: '/',
+    priority: '1.0',
+    changefreq: 'weekly',
+  },
+  {
+    path: '/forms',
+    heading: 'Form Agent — Free Google Form Autofill from Resume',
+    title: 'Form Agent — Free Google Form Autofill from Resume | WorkPilot',
+    description:
+      'Extract details from your resume, match any public Google Form link automatically, review answers, and copy or autofill in one click. Free and zero login.',
+    howTo: [
+      'Upload your resume (PDF/Word) or paste plain text locally in your browser.',
+      'Paste any public Google Form /viewform link or a list of questions.',
+      'Review matched answers, copy in one click, or send to the optional Form Assist extension.',
+    ],
+    faqs: [],
+    priority: '0.9',
+    changefreq: 'weekly',
+  },
+  {
+    path: '/toolkit',
+    heading: 'WorkPilot Tools — Free PDF, Image, Excel & ZIP Utilities',
+    title: 'Tools — Free PDF, Image, Excel & Document Utilities | WorkPilot',
+    description:
+      'Run everyday PDF, image, Excel, Word, PowerPoint, and ZIP tools free with zero login. Merge, compress, split, rotate, convert, and extract directly online.',
+    howTo: [
+      'Search or pick a category (PDF, Images, Excel, Docs & Slides, ZIP, Utilities).',
+      'Upload your files or run browser-only tools with zero server upload.',
+      'Download clean, watermark-free results instantly.',
+    ],
+    faqs: [],
+    priority: '0.9',
+    changefreq: 'weekly',
+  },
+  {
+    path: '/studio',
+    heading: 'WorkPilot Studio — Edit, Scan, Resize & Sign PDFs',
+    title: 'Studio — Edit PDFs, Scan, Resize Photos & Sign | WorkPilot',
+    description:
+      'Rearrange and zoom PDF pages, scan photos to clean B&W PDFs, resize passport photos and signatures to exact KB limits, and sign PDFs locally in your browser.',
+    howTo: [
+      'Pick a mode: PDF & Image, Scan to PDF, Photo / Sign, Sign PDF, or Edit Doc.',
+      'Drop or paste (Ctrl+V) your file — processing runs privately inside your browser.',
+      'Export clean, watermark-free files or send them straight to Quick Drop.',
+    ],
+    faqs: [],
+    priority: '0.9',
+    changefreq: 'weekly',
+  },
+  {
+    path: '/drop',
+    heading: 'Quick Drop — Free 6-Digit File & Text Sharing',
+    title: 'Quick Drop — Share Files & Text by 6-Digit Code | WorkPilot',
+    description:
+      'Send small files (up to 5 MB) or encrypted text snippets to any desktop or print shop using a 6-digit code, QR scan, and 15-min burn-after-read expiry.',
+    howTo: [
+      'Paste text or drop a small file (optional AES-256 passphrase & 15-min burn).',
+      'Share the generated 6-digit code or scannable QR code on the other device.',
+      'Open on workpilotwp.in/drop and download cleanly — files auto-expire.',
+    ],
+    faqs: [],
+    priority: '0.9',
+    changefreq: 'weekly',
+  },
+];
+
 function escapeHtml(str) {
   return String(str)
     .replace(/&/g, '&amp;')
@@ -107,7 +176,6 @@ function buildRouteHtml(baseHtml, route, allRoutes) {
     out = out.replace('</head>', `${scripts}  </head>`);
   }
 
-  // Static crawlable fallback for non-JS bots (never shown to normal JS users).
   const stepsHtml = (route.howTo || [])
     .map((s) => `<li>${escapeHtml(s)}</li>`)
     .join('');
@@ -131,19 +199,13 @@ function buildRouteHtml(baseHtml, route, allRoutes) {
   return out;
 }
 
-function buildSitemapXml(routes) {
+function buildSitemapXml(primaryRoutes) {
   const lastmod = new Date().toISOString().slice(0, 10);
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    '  <url>',
-    `    <loc>${BASE_URL}/</loc>`,
-    `    <lastmod>${lastmod}</lastmod>`,
-    '    <changefreq>weekly</changefreq>',
-    '    <priority>1.0</priority>',
-    '  </url>',
   ];
-  for (const r of routes) {
+  for (const r of primaryRoutes) {
     lines.push('  <url>');
     lines.push(`    <loc>${BASE_URL}${r.path}</loc>`);
     lines.push(`    <lastmod>${lastmod}</lastmod>`);
@@ -155,42 +217,56 @@ function buildSitemapXml(routes) {
   return lines.join('\n');
 }
 
-function buildLlmsTxt(routes) {
+function buildLlmsTxt(primaryRoutes, seoRoutes) {
   const lines = [
     '# WorkPilot',
     '',
-    '> WorkPilot (https://workpilotwp.in) is a free, zero-login, privacy-first web workspace for PDF, image, document, spreadsheet, form-filling, and short-code file sharing tools.',
+    '> WorkPilot (https://workpilotwp.in) is a free, zero-login, privacy-first web workspace for Google Form autofill and plain-English PDF, image, document, spreadsheet, and short-code file sharing tools.',
     '',
-    '## Official Links',
-    `- Website: ${BASE_URL}/`,
-    '- Source Code: https://github.com/Harish2706/Workpilot',
+    '## Core Pages',
+    `- [Workspace](${BASE_URL}/): Plain-English AI workflow planner for PDFs, Word, Excel, PowerPoint, and images.`,
+    ...primaryRoutes
+      .filter((r) => r.path !== '/')
+      .map((r) => `- [${r.heading || r.title}](${BASE_URL}${r.path}): ${r.description}`),
     '',
-    '## Free Tools',
+    '## Source Code',
+    '- GitHub: https://github.com/Harish2706/Workpilot',
+    '',
+    '## Direct Tools',
+    ...seoRoutes.map((r) => `- [${r.heading || r.title}](${BASE_URL}${r.path}): ${r.description}`),
+    '',
   ];
-  for (const r of routes) {
-    lines.push(`- [${r.heading || r.title}](${BASE_URL}${r.path}): ${r.description}`);
-  }
-  lines.push('');
   return lines.join('\n');
 }
 
-const routes = JSON.parse(fs.readFileSync(routesPath, 'utf8'));
+const seoRoutes = JSON.parse(fs.readFileSync(routesPath, 'utf8'));
 const baseHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
 
-for (const route of routes) {
+const allPrerenderRoutes = [
+  ...PRIMARY_ROUTES.filter((r) => r.path !== '/'),
+  ...seoRoutes,
+];
+
+for (const route of allPrerenderRoutes) {
   const slug = route.path.replace(/^\/+|\/+$/g, '');
   if (!slug || slug.includes('..') || slug.startsWith('wp-ops-stats')) continue;
   const routeDir = path.join(distDir, slug);
   fs.mkdirSync(routeDir, { recursive: true });
-  fs.writeFileSync(path.join(routeDir, 'index.html'), buildRouteHtml(baseHtml, route, routes), 'utf8');
+  fs.writeFileSync(
+    path.join(routeDir, 'index.html'),
+    buildRouteHtml(baseHtml, route, allPrerenderRoutes),
+    'utf8',
+  );
 }
 
-const sitemapXml = buildSitemapXml(routes);
+const sitemapXml = buildSitemapXml(PRIMARY_ROUTES);
 fs.writeFileSync(path.join(publicDir, 'sitemap.xml'), sitemapXml, 'utf8');
 fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf8');
 
-const llmsTxt = buildLlmsTxt(routes);
+const llmsTxt = buildLlmsTxt(PRIMARY_ROUTES, seoRoutes);
 fs.writeFileSync(path.join(publicDir, 'llms.txt'), llmsTxt, 'utf8');
 fs.writeFileSync(path.join(distDir, 'llms.txt'), llmsTxt, 'utf8');
 
-console.log(`Generated ${routes.length} static SEO pages (with WebApplication, BreadcrumbList & FAQPage schema), sitemap.xml, and llms.txt`);
+console.log(
+  `Generated ${allPrerenderRoutes.length} static SEO pages (with self-referencing canonicals) and clean ${PRIMARY_ROUTES.length}-URL sitemap.xml`,
+);

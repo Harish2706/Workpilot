@@ -124,6 +124,18 @@ function readInitialRoute(): {
   if (/^\/forms\/?$/i.test(window.location.pathname)) {
     return { tab: 'forms', dropCode: '' };
   }
+  if (/^\/toolkit\/?$/i.test(window.location.pathname)) {
+    return { tab: 'toolkit', dropCode: '' };
+  }
+  if (/^\/studio\/?$/i.test(window.location.pathname)) {
+    return { tab: 'studio', dropCode: '' };
+  }
+  if (/^\/drop\/?$/i.test(window.location.pathname)) {
+    return { tab: 'drop', dropCode: '' };
+  }
+  if (/^\/history\/?$/i.test(window.location.pathname)) {
+    return { tab: 'history', dropCode: '' };
+  }
   const params = new URLSearchParams(window.location.search);
   const rawTab = params.get('tab')?.toLowerCase();
   const rawTool = params.get('tool')?.toLowerCase();
@@ -193,12 +205,28 @@ export default function App() {
 
   useEffect(() => {
     if (isOpsStatsRoute) return;
+    const setCanonical = (canonicalPath: string) => {
+      const href = `https://workpilotwp.in${canonicalPath}`;
+      const link = document.querySelector('link[rel="canonical"]');
+      if (link) link.setAttribute('href', href);
+      const ogUrl = document.querySelector('meta[property="og:url"]');
+      if (ogUrl) ogUrl.setAttribute('content', href);
+    };
     if (initial.seoMeta && initial.seoMeta.tab === tab) {
       document.title = initial.seoMeta.title;
+      setCanonical(initial.seoMeta.path);
       trackSelfPageview(initial.seoMeta.path);
       return;
     }
     const routePath = tab === 'workspace' ? '/' : `/${tab}`;
+    setCanonical(routePath);
+    // Clean legacy ?tab=/?tool= query params out of the visible URL when safe.
+    if (window.location.search) {
+      const params = new URLSearchParams(window.location.search);
+      if ((params.has('tab') || params.has('tool')) && !params.has('code') && !params.has('preset') && !params.has('demo')) {
+        window.history.replaceState(null, '', routePath);
+      }
+    }
     trackSelfPageview(routePath);
   }, [tab, isOpsStatsRoute, initial.seoMeta]);
 
